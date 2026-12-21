@@ -483,11 +483,15 @@ impl<S: VulnerabilitySource + 'static> Evaluator<S> {
                 .map_err(|error| format!("fetching a vulnerability failed: {error}"))?;
             fetched.push(record);
         }
-        for record in fetched {
-            store_record(&self.database, &record)
+        // Store the fetched records in one batch, in a single transaction: one round trip
+        // instead of one per record.
+        if !fetched.is_empty() {
+            store_records(&self.database, &fetched)
                 .await
                 .map_err(|error| format!("database error: {error}"))?;
-            records.insert(record.id.clone(), record);
+            for record in fetched {
+                records.insert(record.id.clone(), record);
+            }
         }
         records.retain(|_, record| record.withdrawn.is_none());
         Ok(records)
@@ -498,28 +502,34 @@ fn count(value: usize) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
 }
 
-/// Caches a vulnerability record with its derived severity.
-async fn store_record(
+/// Caches vulnerability records with their derived severity, in one batch inside a single
+/// transaction.
+async fn store_records(
     database: &impl ConnectionTrait,
-    record: &Vulnerability,
+    records: &[Vulnerability],
 ) -> std::result::Result<(), sea_orm::DbErr> {
-    let assessment = assess(record);
-    let model = vulnerabilities::ActiveModel {
-        id: Set(record.id.clone()),
-        modified: Set(record.modified.fixed_offset()),
-        published: Set(record.published.map(|date| date.fixed_offset())),
-        withdrawn: Set(record.withdrawn.map(|date| date.fixed_offset())),
-        summary: Set(record.summary.clone()),
-        details: Set(record.details.clone()),
-        aliases: Set(serde_json::to_string(&record.aliases).expect("strings serialize")),
-        severity: Set(assessment.severity.as_str().to_owned()),
-        cvss_score: Set(assessment.cvss.as_ref().map(|cvss| cvss.score)),
-        cvss_version: Set(assessment.cvss.as_ref().map(|cvss| cvss.version.to_owned())),
-        cvss_vector: Set(assessment.cvss.as_ref().map(|cvss| cvss.vector.clone())),
-        record: Set(serde_json::to_string(record).expect("records serialize")),
-        fetched_at: Set(Utc::now().fixed_offset()),
-    };
-    vulnerabilities::Entity::insert(model)
+    let models: Vec<vulnerabilities::ActiveModel> = records
+        .iter()
+        .map(|record| {
+            let assessment = assess(record);
+            vulnerabilities::ActiveModel {
+                id: Set(record.id.clone()),
+                modified: Set(record.modified.fixed_offset()),
+                published: Set(record.published.map(|date| date.fixed_offset())),
+                withdrawn: Set(record.withdrawn.map(|date| date.fixed_offset())),
+                summary: Set(record.summary.clone()),
+                details: Set(record.details.clone()),
+                aliases: Set(serde_json::to_string(&record.aliases).expect("strings serialize")),
+                severity: Set(assessment.severity.as_str().to_owned()),
+                cvss_score: Set(assessment.cvss.as_ref().map(|cvss| cvss.score)),
+                cvss_version: Set(assessment.cvss.as_ref().map(|cvss| cvss.version.to_owned())),
+                cvss_vector: Set(assessment.cvss.as_ref().map(|cvss| cvss.vector.clone())),
+                record: Set(serde_json::to_string(record).expect("records serialize")),
+                fetched_at: Set(Utc::now().fixed_offset()),
+            }
+        })
+        .collect();
+    vulnerabilities::Entity::insert_many(models)
         .on_conflict(
             OnConflict::column(vulnerabilities::Column::Id)
                 .update_columns([
