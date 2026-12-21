@@ -59,12 +59,13 @@ The `error` field says what is wrong; the
 [upload API reference](../reference/upload-api.md#status-codes) lists the messages. The usual
 ones:
 
-- `the SBOM must be a CycloneDX JSON document (…) or an SPDX JSON document` - the generator's
-  default format, or another JSON file: ask for CycloneDX JSON or SPDX JSON explicitly (Syft:
-  `-o cyclonedx-json=sbom.json` or `-o spdx-json=sbom.json`);
-- `XML SBOMs are not supported`, `SPDX tag-value documents are not supported`, `SPDX RDF
-  documents are not supported` - the same SBOM in another serialization: switch the generator
-  to JSON (Syft `-o spdx` and Trivy `--format spdx` write tag-value; use `spdx-json`);
+- `the SBOM must be a CycloneDX document (JSON or XML) or an SPDX JSON document` - the generator's
+  default format, or another JSON file: ask for CycloneDX JSON or XML, or SPDX JSON explicitly
+  (Syft: `-o cyclonedx-json=sbom.json` or `-o spdx-json=sbom.json`);
+- `this XML document is not a CycloneDX BOM`, `SPDX tag-value documents are not supported`,
+  `SPDX RDF documents are not supported` - the same SBOM in another serialization: switch the
+  generator to CycloneDX JSON or XML, or SPDX JSON (Syft `-o spdx` and Trivy `--format spdx`
+  write tag-value; use `spdx-json`);
 - `unsupported CycloneDX version` - the generator writes a version older than 1.3, or newer
   than 1.7; `unsupported SPDX version` - SPDX older than 2.2, or SPDX 3.0;
 - `the project slug must be …` - the project name in the URL contains spaces, slashes or other

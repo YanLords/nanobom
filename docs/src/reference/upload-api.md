@@ -7,7 +7,7 @@ PUT /api/organizations/{organization}/projects/{project}/sbom
 Authorization: Bearer nanobom_…
 ```
 
-The body is the CycloneDX or SPDX JSON document, as is; the `Content-Type` header is not
+The body is the CycloneDX JSON or XML, or SPDX JSON document, as is; the `Content-Type` header is not
 checked, and a multipart form is not read. One request replaces the components of one
 [version](#versions) of the project with those of the document and records the upload in the
 project's history. The project is created if it does not exist and the token allows it.
@@ -66,15 +66,16 @@ value. Which token to give to what is discussed in [Tokens and scopes](../explan
 
 ## The document
 
-nanobom reads two formats, told apart by the document's content, never by a header:
+nanobom reads three formats, told apart by the document's content, never by a header:
 
 | Format | Recognized by | Versions | Recorded as |
 | --- | --- | --- | --- |
 | **CycloneDX JSON** | `"bomFormat": "CycloneDX"` | `specVersion` 1.3 to 1.7 | `1.6` |
+| **CycloneDX XML** | `<bom>` root element in the `http://cyclonedx.org/schema/bom/{version}` namespace | namespace version 1.3 to 1.6 | `1.6` |
 | **SPDX JSON** | `spdxVersion` | `SPDX-2.2` and `SPDX-2.3` | `SPDX-2.3` |
 
 A document with both `"bomFormat": "CycloneDX"` and an `spdxVersion` is read as CycloneDX.
-Anything else is refused with a `422` and a message naming what was sent: XML (CycloneDX XML),
+Anything else is refused with a `422` and a message naming what was sent: non-CycloneDX XML,
 SPDX tag-value, SPDX RDF (RDF/XML, Turtle, or JSON-LD with the SPDX 2 vocabulary), SPDX 3.0
 JSON-LD (recognized by its `@context`), older or newer versions of either format
 ([error messages](#error-messages)). The recorded version is shown in the project's upload
@@ -388,10 +389,10 @@ cut to 200 characters, followed by `…`.
 | `422` | `the source commit must be at most 300 printable characters` (or `the image tag …`) |
 | `422` | `the project slug must be 1 to 64 characters: letters, digits, '.', '_' or '-', starting with a letter or a digit` |
 | `422` | `the SBOM is not valid JSON: …` |
-| `422` | `XML SBOMs are not supported: generate the SBOM as CycloneDX JSON or SPDX JSON` |
-| `422` | `SPDX tag-value documents are not supported: generate the SBOM as SPDX JSON (SPDX 2.2 or 2.3) or CycloneDX JSON` |
-| `422` | `SPDX RDF documents are not supported: generate the SBOM as SPDX JSON (SPDX 2.2 or 2.3) or CycloneDX JSON` |
-| `422` | `the SBOM must be a CycloneDX JSON document (bomFormat "CycloneDX") or an SPDX JSON document (spdxVersion "SPDX-2.3")` |
+| `422` | `this XML document is not a CycloneDX BOM: generate the SBOM as CycloneDX JSON or XML, or SPDX JSON` |
+| `422` | `SPDX tag-value documents are not supported: generate the SBOM as SPDX JSON (SPDX 2.2 or 2.3) or CycloneDX JSON or XML` |
+| `422` | `SPDX RDF documents are not supported: generate the SBOM as SPDX JSON (SPDX 2.2 or 2.3) or CycloneDX JSON or XML` |
+| `422` | `the SBOM must be a CycloneDX document (JSON or XML) or an SPDX JSON document (spdxVersion "SPDX-2.3")` |
 | `422` | `unsupported CycloneDX version "1.2"; supported versions are 1.3, 1.4, 1.5, 1.6, 1.7` |
 | `422` | `unsupported SPDX version "SPDX-3.0.1"; supported versions are SPDX-2.2, SPDX-2.3, in JSON` |
 | `422` | `invalid CycloneDX document: …` |

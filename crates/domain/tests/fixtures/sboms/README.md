@@ -14,5 +14,9 @@ sample project pins a few old package versions that have known vulnerabilities.
 | `trivy-npm-spdx.json` | Trivy 0.76.2 | `trivy fs --format spdx-json npm-sample` (SPDX 2.3) on a package depending on `lodash 4.17.20`, `minimist 1.2.5`, `@babel/helper-string-parser 7.25.9` and `debug 2.6.8`, with its `package-lock.json` only |
 | `github-dependency-graph.json` | GitHub dependency graph | `gh api repos/sharkdp/hexyl/dependency-graph/sbom --jq .sbom` (SPDX 2.3), the document unwrapped from the API's response and indented; a public Rust repository whose `Cargo.lock` GitHub exports as a flat list, with GitHub Actions pinned to version requirements |
 | `github-npm-dependency-graph.json` | GitHub dependency graph | `gh api repos/dominictarr/event-stream/dependency-graph/sbom --jq .sbom \| jq .` (SPDX 2.3), fetched on 2026-11-08 from the default branch; a public npm repository with a `package-lock.json`, which GitHub exports as the repository's direct dependencies (development ones included) with the graph below them |
+| `cyclonedx-xml-1.3.xml` | hand-written | CycloneDX 1.3 XML, same components as `cargo-cyclonedx.json` |
+| `cyclonedx-xml-1.4.xml` | hand-written | CycloneDX 1.4 XML, same components as `cargo-cyclonedx.json` |
+| `cyclonedx-xml-1.5.xml` | hand-written | CycloneDX 1.5 XML, same components as `cargo-cyclonedx.json` |
+| `cyclonedx-xml-1.6.xml` | hand-written | CycloneDX 1.6 XML, same components as `cargo-cyclonedx.json` |
 
 The local path of the Rust sample project was replaced with `/workspace/fixture-cargo`.
