@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.5](https://github.com/YanLords/nanobom/compare/v0.1.4...v0.1.5) - 2026-12-21
+
+### Added
+
+- sign webhook deliveries with HMAC-SHA256
+- accept CycloneDX XML SBOMs
+- add triage token scope and triage API + MCP tools
+
+### Miscellaneous
+
+- adapt repository URLs and workflows for the fork
+
+### Performance
+
+- send OSV query batches concurrently
+- store vulnerability records in one batch
+- update projects concurrently on PostgreSQL
+- detach post-run notifications from the worker
+
 ## [0.1.4](https://github.com/AlixANNERAUD/nanobom/compare/v0.1.3...v0.1.4) - 2026-11-14
 
 ### Added
