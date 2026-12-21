@@ -1732,7 +1732,7 @@ async fn new_findings_of_an_upload_are_emailed() {
                 .unwrap(),
         )
         .await;
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
 
     let received = sink.received();
     assert_eq!(received.len(), 1, "one email for the run");

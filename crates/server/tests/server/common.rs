@@ -118,6 +118,13 @@ async fn build(
 }
 
 impl TestServer {
+    /// Waits for the runner to be idle and for every detached notification task to finish.
+    /// Tests that check webhooks or emails call this instead of `runner.wait_until_idle()`.
+    pub async fn wait_until_done(&self) {
+        self.runner.wait_until_idle().await;
+        self.runner.wait_until_notifications_done().await;
+    }
+
     /// Sends a request as if it came from one client address.
     pub async fn send(&self, mut request: Request<Body>) -> Response<Body> {
         request

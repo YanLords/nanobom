@@ -18,7 +18,8 @@
 //!    [`EXPLOITATION_REFRESH_TIMEOUT`];
 //! 3. answering the waiters ([`Runner::request_and_wait`]), so an upload gate sees both the new
 //!    findings and their exploitation data;
-//! 4. gauges and webhooks, which nobody waits for.
+//! 4. gauges and webhooks, which nobody waits for: detached in their own task, so the worker
+//!    starts the next run without waiting for them.
 //!
 //! # Isolation
 //!
@@ -100,8 +101,11 @@ struct Shared {
     queue: Mutex<VecDeque<Queued>>,
     /// Requests queued or running.
     pending: AtomicUsize,
+    /// Detached notification tasks still running.
+    notifications: AtomicUsize,
     wake: Notify,
     idle: Notify,
+    notifications_done: Notify,
 }
 
 /// A handle to the run queue.
@@ -128,6 +132,7 @@ impl Runner {
             notifier,
             settings,
             feeds,
+            shared: Arc::clone(&shared),
         });
         tokio::spawn(async move {
             loop {
@@ -207,6 +212,19 @@ impl Runner {
             idle.await;
         }
     }
+
+    /// Waits until every detached notification task has finished. Tests that check webhooks or
+    /// emails call it after [`wait_until_idle`], since notifications are detached from the
+    /// worker.
+    pub async fn wait_until_notifications_done(&self) {
+        loop {
+            let done = self.shared.notifications_done.notified();
+            if self.shared.notifications.load(Ordering::SeqCst) == 0 {
+                return;
+            }
+            done.await;
+        }
+    }
 }
 
 /// What the worker needs to perform runs.
@@ -216,6 +234,8 @@ struct Worker<S> {
     notifier: Notifier,
     settings: NotificationSettings,
     feeds: Option<Arc<Feeds>>,
+    /// The runner's shared state, to track detached notification tasks.
+    shared: Arc<Shared>,
 }
 
 impl<S: VulnerabilitySource + 'static> Worker<S> {
@@ -267,11 +287,22 @@ impl<S: VulnerabilitySource + 'static> Worker<S> {
             let _ = waiter.send(outcome.clone());
         }
 
-        // Gauges and webhooks can be slow; nobody waits for them.
-        isolated("notifications after a run", async move {
-            notify(&self.database, &self.notifier, &self.settings, &outcome).await;
-        })
-        .await;
+        // Gauges and webhooks can be slow; nobody waits for them. They are detached, not
+        // awaited, so the worker starts the next run without waiting for them. The task holds
+        // its own reference to the worker, and a panic in it is logged by `isolated` without
+        // affecting the worker. The counter lets tests wait for them.
+        self.shared.notifications.fetch_add(1, Ordering::SeqCst);
+        let worker = Arc::clone(&self);
+        let shared = Arc::clone(&self.shared);
+        tokio::spawn(async move {
+            isolated("notifications after a run", async move {
+                notify(&worker.database, &worker.notifier, &worker.settings, &outcome).await;
+            })
+            .await;
+            if shared.notifications.fetch_sub(1, Ordering::SeqCst) == 1 {
+                shared.notifications_done.notify_waiters();
+            }
+        });
     }
 
     /// Records the run that stopped before its end as failed, and returns its outcome.

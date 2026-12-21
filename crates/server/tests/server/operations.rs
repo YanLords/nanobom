@@ -65,7 +65,7 @@ async fn uploads_start_a_run_of_their_project() {
         )
         .await;
     assert_eq!(response.status(), StatusCode::CREATED);
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
 
     let project = projects::find(&server.database, &owner, organization.id, "web")
         .await
@@ -100,7 +100,7 @@ async fn upload_lodash(server: &TestServer) -> (Actor, i64) {
         )
         .await;
     assert_eq!(response.status(), StatusCode::CREATED);
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
     (owner, organization.id)
 }
 
@@ -303,7 +303,7 @@ async fn gauges_count_known_exploited_findings_and_stale_projects() {
         scope: Scope::All,
         triggered_by: None,
     });
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
 
     assert_eq!(
         metric(&server, "nanobom_open_findings_known_exploited").await,
@@ -329,7 +329,7 @@ async fn failed_runs_call_the_failure_webhook() {
         scope: Scope::All,
         triggered_by: None,
     });
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
     let requests = receiver.received_requests().await.unwrap();
     let payload: serde_json::Value = serde_json::from_slice(&requests[0].body).unwrap();
     assert_eq!(payload["event"], "run.failed");
@@ -371,7 +371,7 @@ async fn a_run_that_panics_is_recorded_as_failed_and_notified() {
         outcome.error.as_deref(),
         Some(evaluation::STOPPED_UNEXPECTEDLY)
     );
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
 
     let run = runs::Entity::find_by_id(outcome.run_id)
         .one(&server.database)
@@ -484,7 +484,7 @@ async fn failed_webhook_deliveries_are_retried() {
         scope: Scope::All,
         triggered_by: None,
     });
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
     assert_eq!(receiver.received_requests().await.unwrap().len(), 1);
     let pending = webhook_deliveries::Entity::find()
         .one(&server.database)
@@ -588,11 +588,11 @@ async fn scheduled_runs_notify_stale_projects_once() {
         trigger: Trigger::Manual,
         ..scheduled
     });
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
     assert!(receiver.received_requests().await.unwrap().is_empty());
 
     server.runner.request(scheduled);
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
     let requests = receiver.received_requests().await.unwrap();
     assert_eq!(requests.len(), 1);
     let payload: serde_json::Value = serde_json::from_slice(&requests[0].body).unwrap();
@@ -602,7 +602,7 @@ async fn scheduled_runs_notify_stale_projects_once() {
     assert!(payload["projects"][0]["last_upload_at"].is_string());
 
     server.runner.request(scheduled);
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
     assert_eq!(receiver.received_requests().await.unwrap().len(), 1);
 }
 
@@ -680,7 +680,7 @@ async fn a_scheduled_request_merged_into_a_manual_one_still_notifies_stale_proje
         "merged with the manual request"
     );
     server.source.resume();
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
     let requests = receiver.received_requests().await.unwrap();
     assert_eq!(requests.len(), 1, "the merged run counts as scheduled");
     let payload: serde_json::Value = serde_json::from_slice(&requests[0].body).unwrap();
@@ -713,7 +713,7 @@ async fn duplicate_requests_for_a_waiting_scope_are_merged() {
     let first = server.runner.request(request);
     let second = server.runner.request(request);
     assert!(first || second);
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
 }
 
 #[tokio::test]
@@ -777,7 +777,7 @@ async fn waiting_requests_wait_for_a_run_that_starts_after_them() {
         "merged requests share their run"
     );
     assert!(first.succeeded());
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
     assert_eq!(
         nanobom_entity::runs::Entity::find()
             .count(&server.database)
@@ -829,12 +829,12 @@ async fn a_panic_in_a_run_does_not_stop_the_worker() {
         "{waited:?}"
     );
     assert!(started.elapsed() < timeout);
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
 
     let outcome = finished(server.runner.request_and_wait(request, timeout).await);
     assert!(outcome.succeeded());
     assert_eq!(outcome.new_findings.len(), 1);
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
 }
 
 #[tokio::test]
@@ -851,7 +851,7 @@ async fn health_and_metrics_are_served() {
         scope: Scope::All,
         triggered_by: None,
     });
-    server.runner.wait_until_idle().await;
+    server.wait_until_done().await;
     let response = server
         .send(Request::get("/metrics").body(Body::empty()).unwrap())
         .await;
