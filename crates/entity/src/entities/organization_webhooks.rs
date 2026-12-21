@@ -15,6 +15,8 @@ pub struct Model {
     pub exploited_only: bool,
     #[sea_orm(column_type = "Text")]
     pub format: String,
+    #[sea_orm(column_type = "Text", nullable)]
+    pub secret: Option<String>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

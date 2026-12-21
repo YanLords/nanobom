@@ -202,12 +202,36 @@ pub async fn set(
                 enabled: Set(enabled),
                 exploited_only: Set(exploited_only),
                 format: Set(format.as_str().to_owned()),
+                secret: Set(None),
             }
             .insert(database)
             .await?
         }
     };
     Ok(view(model))
+}
+
+/// Sets or clears the HMAC secret of an organization's webhook. When set, every delivery
+/// carries a `X-Nanobom-Signature` header with the hex HMAC-SHA256 of the body. Requires
+/// [`Permission::ManageWebhook`]; a missing webhook is [`Error::NotFound`]. The secret is
+/// never returned by [`view`].
+pub async fn set_secret(
+    database: &impl ConnectionTrait,
+    actor: &Actor,
+    organization_id: i64,
+    secret: Option<&str>,
+) -> Result<()> {
+    actor
+        .authorize(database, organization_id, Permission::ManageWebhook)
+        .await?;
+    let model = organization_webhooks::Entity::find_by_id(organization_id)
+        .one(database)
+        .await?
+        .ok_or(Error::NotFound)?;
+    let mut active: organization_webhooks::ActiveModel = model.into();
+    active.secret = Set(secret.map(str::to_owned));
+    active.update(database).await?;
+    Ok(())
 }
 
 /// Removes the webhook of an organization and abandons its pending deliveries. Requires
@@ -1160,13 +1184,23 @@ impl Notifier {
     }
 
     /// Posts a JSON body once. Slack and Teams answer 200 and 202, which count as delivered
-    /// like any 2xx.
-    async fn post(&self, url: &str, body: String) -> Attempt {
-        let request = self
+    /// like any 2xx. When the organization's webhook has a secret, the body is signed with
+    /// HMAC-SHA256 and the hex digest is sent in `X-Nanobom-Signature`.
+    async fn post(&self, url: &str, body: String, secret: Option<&str>) -> Attempt {
+        let mut request = self
             .http
             .post(url)
-            .header(reqwest::header::CONTENT_TYPE, "application/json")
-            .body(body);
+            .header(reqwest::header::CONTENT_TYPE, "application/json");
+        if let Some(secret) = secret {
+            use hmac::{Hmac, KeyInit, Mac};
+            use sha2::Sha256;
+            let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(secret.as_bytes())
+                .expect("HMAC accepts keys of any size");
+            mac.update(body.as_bytes());
+            let signature = crate::tokens::hexadecimal(&mac.finalize().into_bytes());
+            request = request.header("X-Nanobom-Signature", signature);
+        }
+        let request = request.body(body);
         match request.send().await {
             Ok(response) => Attempt::Answered {
                 status: response.status().as_u16(),
@@ -1228,7 +1262,21 @@ impl Notifier {
         };
         let channel = Channel::parse(&row.channel);
         let attempt = match (channel, &self.mailer) {
-            (Channel::Webhook, _) => self.post(&row.url, row.payload.clone()).await,
+            (Channel::Webhook, _) => {
+                // Look up the webhook's secret to sign the body, when the organization has one.
+                let secret = match row.organization_id {
+                    Some(organization_id) => {
+                        use nanobom_entity::organization_webhooks;
+                        use sea_orm::EntityTrait;
+                        organization_webhooks::Entity::find_by_id(organization_id)
+                            .one(database)
+                            .await?
+                            .and_then(|webhook| webhook.secret)
+                    }
+                    None => None,
+                };
+                self.post(&row.url, row.payload.clone(), secret.as_deref()).await
+            }
             (Channel::Email, Some(mailer)) => mailer.send_stored(&row.url, &row.payload).await,
             (Channel::Email, None) => {
                 Attempt::Impossible("email is not configured on this server".to_owned())
