@@ -80,7 +80,10 @@ fn parses_cyclonedx_xml_1_6() {
         purls(&sbom),
         ["pkg:cargo/itoa@1.0.0", "pkg:cargo/smallvec@1.6.0"]
     );
-    assert_eq!(sbom.serial_number.as_deref(), Some("urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79"));
+    assert_eq!(
+        sbom.serial_number.as_deref(),
+        Some("urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79")
+    );
 }
 
 #[test]
