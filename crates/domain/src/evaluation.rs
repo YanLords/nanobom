@@ -392,19 +392,27 @@ impl<S: VulnerabilitySource + 'static> Evaluator<S> {
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
+        let query_start = Instant::now();
         let answers = self
             .source
             .query(&query_purls)
             .await
             .map_err(|error| format!("querying vulnerabilities failed: {error}"))?;
+        metrics::histogram!("nanobom_run_stage_duration_seconds", "stage" => "query")
+            .record(query_start.elapsed().as_secs_f64());
         let references: HashMap<String, Vec<VulnerabilityReference>> = query_purls
             .iter()
             .cloned()
             .zip(answers)
             .collect();
 
+        let fetch_start = Instant::now();
         let records = self.refresh_records(references.values().flatten()).await?;
+        metrics::histogram!("nanobom_run_stage_duration_seconds", "stage" => "fetch")
+            .record(fetch_start.elapsed().as_secs_f64());
         outcome.vulnerability_count = records.len();
+
+        let write_start = Instant::now();
 
         // PostgreSQL handles concurrent writers (MVCC); SQLite has a single writer, so its
         // versions are updated sequentially. On PostgreSQL a few projects are updated at once,
@@ -492,6 +500,8 @@ impl<S: VulnerabilitySource + 'static> Evaluator<S> {
                 outcome.new_findings.extend(changes.new_findings);
             }
         }
+        metrics::histogram!("nanobom_run_stage_duration_seconds", "stage" => "write")
+            .record(write_start.elapsed().as_secs_f64());
         Ok(())
     }
 
