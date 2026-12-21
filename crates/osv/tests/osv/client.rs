@@ -100,7 +100,10 @@ async fn queries_are_sent_in_batches_and_answers_kept_in_order() {
         .query(&purls)
         .await
         .unwrap();
-    assert_eq!(*osv.batch_sizes.lock().unwrap(), [2, 2, 1]);
+    // Batch sizes are checked sorted: with concurrent batches their order is not deterministic.
+    let mut sizes = osv.batch_sizes.lock().unwrap().clone();
+    sizes.sort_unstable();
+    assert_eq!(sizes, [1, 2, 2]);
     assert_eq!(results.len(), 5);
     assert_eq!(ids(&results[0]), ["GHSA-a"]);
     assert!(results[1].is_empty());
@@ -123,7 +126,9 @@ async fn batches_hold_at_most_a_thousand_queries() {
         .collect();
     let results = client(&server).query(&purls).await.unwrap();
     assert_eq!(results.len(), 2500);
-    assert_eq!(*osv.batch_sizes.lock().unwrap(), [1000, 1000, 500]);
+    let mut sizes = osv.batch_sizes.lock().unwrap().clone();
+    sizes.sort_unstable();
+    assert_eq!(sizes, [500, 1000, 1000]);
 }
 
 #[tokio::test]
@@ -151,9 +156,11 @@ async fn paginated_answers_are_followed() {
         ["PYSEC-1", "PYSEC-2", "PYSEC-3", "PYSEC-4"]
     );
     assert_eq!(ids(&results[1]), ["PYSEC-9"]);
+    let mut sizes = osv.batch_sizes.lock().unwrap().clone();
+    sizes.sort_unstable();
     assert_eq!(
-        *osv.batch_sizes.lock().unwrap(),
-        [2, 1, 1],
+        sizes,
+        [1, 1, 2],
         "only the paginated query is sent again"
     );
 }

@@ -100,6 +100,9 @@ pub struct OsvClient {
     base_url: Url,
     batch_size: usize,
     retry_delay: Duration,
+    /// How many batch requests are in flight at once. The network is the bottleneck, not the
+    /// CPU, so a few concurrent requests hide the latency of each.
+    max_concurrent_batches: usize,
 }
 
 #[derive(Serialize)]
@@ -152,6 +155,7 @@ impl OsvClient {
             base_url,
             batch_size: MAXIMUM_BATCH_SIZE,
             retry_delay: Duration::from_secs(2),
+            max_concurrent_batches: 4,
         })
     }
 
@@ -164,6 +168,12 @@ impl OsvClient {
     /// Changes the delay before retrying a failed request, for tests.
     pub fn with_retry_delay(mut self, delay: Duration) -> Self {
         self.retry_delay = delay;
+        self
+    }
+
+    /// Changes how many batch requests are in flight at once, for tests.
+    pub fn with_max_concurrent_batches(mut self, maximum: usize) -> Self {
+        self.max_concurrent_batches = maximum.max(1);
         self
     }
 
@@ -279,32 +289,81 @@ impl VulnerabilitySource for OsvClient {
         let mut pages: BTreeMap<usize, usize> = BTreeMap::new();
         while !pending.is_empty() {
             let mut next = Vec::new();
+            // Send the chunks concurrently, at most `max_concurrent_batches` at once: the
+            // network is the bottleneck, so a few in-flight requests hide each one's latency.
+            // Each task owns its chunk's data, since a spawned task cannot borrow the purls.
+            let mut set: tokio::task::JoinSet<
+                Result<Vec<(usize, BatchResult)>, SourceError>,
+            > = tokio::task::JoinSet::new();
             for chunk in pending.chunks(self.batch_size) {
-                let queries = chunk
+                while set.len() >= self.max_concurrent_batches {
+                    if let Some(joined) = set.join_next().await {
+                        let results = joined
+                            .map_err(|error| SourceError::InvalidResponse {
+                                url: self.base_url.to_string(),
+                                message: format!("batch task panicked: {error}"),
+                            })??;
+                        for (index, result) in results {
+                            found[index].extend(result.vulns);
+                            if let Some(token) = result.next_page_token.filter(|t| !t.is_empty()) {
+                                let count = pages.entry(index).or_default();
+                                *count += 1;
+                                if *count >= MAXIMUM_PAGES {
+                                    return Err(SourceError::InvalidResponse {
+                                        url: self.base_url.to_string(),
+                                        message: format!(
+                                            "more than {MAXIMUM_PAGES} pages for {}",
+                                            purls[index]
+                                        ),
+                                    });
+                                }
+                                next.push((index, Some(token)));
+                            }
+                        }
+                    }
+                }
+                let client = self.clone();
+                let owned: Vec<(usize, String, Option<String>)> = chunk
                     .iter()
-                    .map(|(index, token)| Query {
-                        package: PackageQuery {
-                            purl: &purls[*index],
-                        },
-                        page_token: token.as_deref(),
-                    })
+                    .map(|(index, token)| (*index, purls[*index].clone(), token.clone()))
                     .collect();
-                let results = self.batch(queries).await?;
-                for ((index, _), result) in chunk.iter().zip(results) {
-                    found[*index].extend(result.vulns);
-                    if let Some(token) = result.next_page_token.filter(|token| !token.is_empty()) {
-                        let count = pages.entry(*index).or_default();
+                set.spawn(async move {
+                    let queries: Vec<Query<'_>> = owned
+                        .iter()
+                        .map(|(_, purl, token)| Query {
+                            package: PackageQuery { purl },
+                            page_token: token.as_deref(),
+                        })
+                        .collect();
+                    let results = client.batch(queries).await?;
+                    Ok(owned
+                        .into_iter()
+                        .map(|(index, _, _)| index)
+                        .zip(results)
+                        .collect())
+                });
+            }
+            while let Some(joined) = set.join_next().await {
+                let results = joined
+                    .map_err(|error| SourceError::InvalidResponse {
+                        url: self.base_url.to_string(),
+                        message: format!("batch task panicked: {error}"),
+                    })??;
+                for (index, result) in results {
+                    found[index].extend(result.vulns);
+                    if let Some(token) = result.next_page_token.filter(|t| !t.is_empty()) {
+                        let count = pages.entry(index).or_default();
                         *count += 1;
                         if *count >= MAXIMUM_PAGES {
                             return Err(SourceError::InvalidResponse {
                                 url: self.base_url.to_string(),
                                 message: format!(
                                     "more than {MAXIMUM_PAGES} pages for {}",
-                                    purls[*index]
+                                    purls[index]
                                 ),
                             });
                         }
-                        next.push((*index, Some(token)));
+                        next.push((index, Some(token)));
                     }
                 }
             }
