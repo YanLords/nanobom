@@ -318,5 +318,5 @@ The paths have no version number, like those of the upload API; `/api/v1/…` be
 additive: new endpoints, new query parameters, new fields in responses, new values in
 documented enumerations only when the release notes say so. Clients must ignore fields they do
 not know. Removing or renaming a field or an endpoint, or changing its meaning, is a breaking
-change: it is marked as such in the [release notes](https://github.com/AlixANNERAUD/nanobom/releases),
+change: it is marked as such in the [release notes](https://github.com/YanLords/nanobom/releases),
 and from version 1.0 on happens only in a major release.

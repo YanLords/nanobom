@@ -63,7 +63,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: AlixANNERAUD/nanobom-action@v1
+      - uses: YanLords/nanobom-action@v1
         with:
           url: ${{ vars.NANOBOM_URL }}
           token: ${{ secrets.NANOBOM_TOKEN }}
@@ -90,7 +90,7 @@ findings of `lodash` 4.17.20.
 Ask the action to fail when an open finding is high or critical, with `fail-on`:
 
 ```yaml
-      - uses: AlixANNERAUD/nanobom-action@v1
+      - uses: YanLords/nanobom-action@v1
         with:
           url: ${{ vars.NANOBOM_URL }}
           token: ${{ secrets.NANOBOM_TOKEN }}

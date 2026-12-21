@@ -9,7 +9,7 @@ nanobom is tested on PostgreSQL 17 and needs nothing beyond a database and a rol
 
 ## With Docker Compose
 
-[`examples/compose-postgres.yaml`](https://github.com/AlixANNERAUD/nanobom/blob/main/examples/compose-postgres.yaml)
+[`examples/compose-postgres.yaml`](https://github.com/YanLords/nanobom/blob/main/examples/compose-postgres.yaml)
 runs nanobom next to a `postgres:17-alpine` container. Set the database password first, in the
 environment or a `.env` file next to the Compose file:
 

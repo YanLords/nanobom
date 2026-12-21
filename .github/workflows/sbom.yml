@@ -1,7 +1,7 @@
 name: SBOM
 
-# nanobom tracks itself: each push to main uploads the SBOM of the server to the maintainer's
-# instance, where the findings are triaged like those of any other project.
+# Generates the SBOM of the server on each push to main. The upload to a nanobom instance is
+# disabled in this fork; uncomment the upload step and set the NANOBOM_TOKEN secret to enable it.
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ env:
 
 jobs:
   sbom:
-    name: Upload the SBOM
+    name: Generate the SBOM
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
@@ -29,10 +29,16 @@ jobs:
       # listed, for the runner's target (x86_64 Linux), like the released binary.
       - name: Generate the SBOM
         run: mise run sbom
-      - uses: AlixANNERAUD/nanobom-action@v1
+      - uses: actions/upload-artifact@v7.0.2
         with:
-          url: https://vulnerabilites.anneraud.fr
-          token: ${{ secrets.NANOBOM_TOKEN }}
-          organization: alix_anneraud
-          project: nanobom
-          sbom: crates/server/sbom.json
+          name: sbom
+          path: crates/server/sbom.json
+      # To upload to your own nanobom instance, uncomment this step and set the
+      # NANOBOM_TOKEN secret to the upload token of your project.
+      # - uses: YanLords/nanobom-action@v1
+      #   with:
+      #     url: https://your-nanobom-instance.example.com
+      #     token: ${{ secrets.NANOBOM_TOKEN }}
+      #     organization: your-org
+      #     project: nanobom
+      #     sbom: crates/server/sbom.json

@@ -126,7 +126,7 @@ read OSV, the KEV catalog and EPSS. From a shell, `nanobom --version` prints it.
 Images are tagged `X.Y.Z`, `X.Y`, `X` and `latest`. Pin a tag that matches how you want to
 upgrade: `X.Y` follows fixes only. While nanobom's version is below 1.0, a breaking change raises
 the minor version (`0.3` to `0.4`): read the
-[changelog](https://github.com/AlixANNERAUD/nanobom/blob/main/CHANGELOG.md) before changing it.
+[changelog](https://github.com/YanLords/nanobom/blob/main/CHANGELOG.md) before changing it.
 
 On shutdown (`SIGTERM`), requests in progress finish; a run in progress is not resumed and stays
 listed as running. The next scheduled run covers its scope again.

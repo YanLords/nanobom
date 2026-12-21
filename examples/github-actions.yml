@@ -1,5 +1,5 @@
 # Uploads the SBOM of a Rust project to nanobom on every push to main, with the nanobom action
-# (https://github.com/AlixANNERAUD/nanobom-action). The job summary lists the project's open
+# (https://github.com/YanLords/nanobom-action). The job summary lists the project's open
 # findings.
 # Secrets: NANOBOM_TOKEN (an upload token of the organization). Variables: NANOBOM_URL.
 #
@@ -24,7 +24,7 @@ jobs:
         run: |
           cargo install cargo-cyclonedx --locked
           cargo cyclonedx --format json --override-filename sbom
-      - uses: AlixANNERAUD/nanobom-action@v1
+      - uses: YanLords/nanobom-action@v1
         with:
           url: ${{ vars.NANOBOM_URL }}
           token: ${{ secrets.NANOBOM_TOKEN }}

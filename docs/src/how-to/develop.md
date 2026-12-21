@@ -120,5 +120,5 @@ code.
 
 Releases are automated with release-plz through a release pull request; merging it tags the
 version, builds the archives and the images, and publishes the release.
-[RELEASING.md](https://github.com/AlixANNERAUD/nanobom/blob/main/RELEASING.md) describes the
+[RELEASING.md](https://github.com/YanLords/nanobom/blob/main/RELEASING.md) describes the
 process and the required repository settings.

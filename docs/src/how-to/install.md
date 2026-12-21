@@ -8,17 +8,17 @@ data in PostgreSQL instead, see [Run on PostgreSQL](postgresql.md).
 ## With Docker Compose
 
 The repository contains a ready
-[`compose.yaml`](https://github.com/AlixANNERAUD/nanobom/blob/main/compose.yaml):
+[`compose.yaml`](https://github.com/YanLords/nanobom/blob/main/compose.yaml):
 
 ```sh
-git clone https://github.com/AlixANNERAUD/nanobom.git
+git clone https://github.com/YanLords/nanobom.git
 cd nanobom
 docker compose up -d --wait
 ```
 
 `--wait` returns once the container reports itself healthy. The file uses the published image
-(`ghcr.io/alixanneraud/nanobom:latest`, for amd64 and arm64; the same image is on Docker Hub
-as `alixanneraud/nanobom`) and builds it from the checkout
+(`ghcr.io/yanlords/nanobom:latest`, for amd64 and arm64; the same image is on Docker Hub
+as `yanlords/nanobom`) and builds it from the checkout
 when it is not available. Settings come from the environment or a `.env` file next to
 `compose.yaml`, for example:
 
@@ -37,7 +37,7 @@ NANOBOM_PORT=8080
 ```sh
 docker run -d --name nanobom -p 8080:8080 -v nanobom-data:/data \
   -e NANOBOM_PUBLIC_URL=http://localhost:8080 \
-  ghcr.io/alixanneraud/nanobom:latest
+  ghcr.io/yanlords/nanobom:latest
 ```
 
 The database lives in the `/data` volume. The image is distroless: it has no shell, so run
@@ -46,7 +46,7 @@ user 65532; a bind mount instead of a volume must be writable by that user.
 
 ## Without containers
 
-Each [release](https://github.com/AlixANNERAUD/nanobom/releases) has an archive per
+Each [release](https://github.com/YanLords/nanobom/releases) has an archive per
 architecture, `nanobom-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz` and
 `nanobom-vX.Y.Z-aarch64-unknown-linux-gnu.tar.gz`, with a `.sha256` checksum and build
 provenance. It holds the `nanobom` binary and the `site` directory of the web interface. The

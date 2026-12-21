@@ -142,7 +142,7 @@ If emails land in spam, make sure the sender's domain allows your SMTP server to
 
 ## Receive them in Home Assistant
 
-[`examples/home-assistant.yaml`](https://github.com/AlixANNERAUD/nanobom/blob/main/examples/home-assistant.yaml)
+[`examples/home-assistant.yaml`](https://github.com/YanLords/nanobom/blob/main/examples/home-assistant.yaml)
 turns `findings.new` into phone notifications. Set the organization's webhook to
 `https://home-assistant.example.org/api/webhook/nanobom-acme`, then add the automation:
 

@@ -7,12 +7,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AlixANNERAUD/nanobom/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/AlixANNERAUD/nanobom/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://codecov.io/github/AlixANNERAUD/nanobom"><img alt="Coverage" src="https://codecov.io/github/AlixANNERAUD/nanobom/graph/badge.svg"></a>
-  <a href="https://vulnerabilites.anneraud.fr/organizations/alix_anneraud/projects/nanobom"><img alt="Dependency vulnerabilities" src="https://vulnerabilites.anneraud.fr/badges/ef0814d4cfde0c77db94ad6d03951029.svg"></a>
-  <a href="https://vulnerabilites.anneraud.fr/organizations/alix_anneraud/projects/nanobom-image"><img alt="Image vulnerabilities" src="https://vulnerabilites.anneraud.fr/badges/8d2669fbee9445cd2d6949285e9e7e2d.svg"></a>
-  <a href="https://alixanneraud.github.io/nanobom/"><img alt="Documentation" src="https://img.shields.io/badge/docs-guide-blue"></a>
-  <a href="https://github.com/AlixANNERAUD/nanobom-action"><img alt="GitHub Action" src="https://img.shields.io/badge/GitHub%20Action-nanobom--action-2088FF?logo=githubactions&logoColor=white"></a>
+  <a href="https://github.com/YanLords/nanobom/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/YanLords/nanobom/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://codecov.io/github/YanLords/nanobom"><img alt="Coverage" src="https://codecov.io/github/YanLords/nanobom/graph/badge.svg"></a>
+  <a href="https://yanlords.github.io/nanobom/"><img alt="Documentation" src="https://img.shields.io/badge/docs-guide-blue"></a>
+  <a href="https://github.com/YanLords/nanobom-action"><img alt="GitHub Action" src="https://img.shields.io/badge/GitHub%20Action-nanobom--action-2088FF?logo=githubactions&logoColor=white"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
 </p>
 
@@ -61,7 +59,7 @@ self-hosted alternative to heavier platforms such as OWASP Dependency-Track.
 ## Try it in two minutes
 
 ```sh
-git clone https://github.com/AlixANNERAUD/nanobom && cd nanobom
+git clone https://github.com/YanLords/nanobom && cd nanobom
 docker compose up -d --wait
 docker compose exec nanobom /app/nanobom create-administrator --username admin
 ```
@@ -74,13 +72,13 @@ curl -X PUT -H "Authorization: Bearer $NANOBOM_TOKEN" --data-binary @sbom.json \
   "http://localhost:8080/api/organizations/admin/projects/my-app/sbom?wait=true"
 ```
 
-The [first-scan tutorial](https://alixanneraud.github.io/nanobom/tutorials/first-scan.html) walks
+The [first-scan tutorial](https://yanlords.github.io/nanobom/tutorials/first-scan.html) walks
 through it with a sample SBOM.
 
 ## Gate your CI in one step
 
 ```yaml
-- uses: AlixANNERAUD/nanobom-action@v1
+- uses: YanLords/nanobom-action@v1
   with:
     url: ${{ vars.NANOBOM_URL }}
     token: ${{ secrets.NANOBOM_TOKEN }}
@@ -88,14 +86,14 @@ through it with a sample SBOM.
     fail-on: high        # or critical, medium, low, exploited
 ```
 
-The [nanobom action](https://github.com/AlixANNERAUD/nanobom-action) generates the SBOM with Syft
+The [nanobom action](https://github.com/YanLords/nanobom-action) generates the SBOM with Syft
 when you don't have one, uploads it, writes the project's open vulnerabilities to the job summary
 and fails the job when they cross your threshold. GitLab CI does the same with the
-[GitLab CI template](https://alixanneraud.github.io/nanobom/how-to/upload-from-ci.html#gitlab-ci),
+[GitLab CI template](https://yanlords.github.io/nanobom/how-to/upload-from-ci.html#gitlab-ci),
 and any other CI with a single `curl` call: see
-[uploading from CI](https://alixanneraud.github.io/nanobom/how-to/upload-from-ci.html).
+[uploading from CI](https://yanlords.github.io/nanobom/how-to/upload-from-ci.html).
 Pipelines that upload to Dependency-Track (gh-upload-sbom, the Jenkins and Maven plugins, scripts)
-upload to nanobom with a new address and key: see [Dependency-Track clients](https://alixanneraud.github.io/nanobom/how-to/dependency-track-clients.html).
+upload to nanobom with a new address and key: see [Dependency-Track clients](https://yanlords.github.io/nanobom/how-to/dependency-track-clients.html).
 
 ## What you get
 
@@ -155,31 +153,31 @@ upload to nanobom with a new address and key: see [Dependency-Track clients](htt
 
 ## Documentation
 
-The full guide lives at **<https://alixanneraud.github.io/nanobom/>**:
+The full guide lives at **<https://yanlords.github.io/nanobom/>**:
 
-- **Tutorials** - [your first scan](https://alixanneraud.github.io/nanobom/tutorials/first-scan.html),
-  [gate a repository's CI](https://alixanneraud.github.io/nanobom/tutorials/gate-ci.html).
-- **How-to guides** - [install](https://alixanneraud.github.io/nanobom/how-to/install.html),
-  [generate an SBOM](https://alixanneraud.github.io/nanobom/how-to/generate-sbom.html),
-  [enforce a license policy](https://alixanneraud.github.io/nanobom/how-to/license-policy.html),
-  [single sign-on](https://alixanneraud.github.io/nanobom/how-to/single-sign-on.html),
-  [reverse proxy and TLS](https://alixanneraud.github.io/nanobom/how-to/reverse-proxy.html),
-  [monitoring](https://alixanneraud.github.io/nanobom/how-to/monitoring.html),
-  [backups and upgrades](https://alixanneraud.github.io/nanobom/how-to/maintenance.html),
-  [troubleshooting](https://alixanneraud.github.io/nanobom/how-to/troubleshoot.html), …
-- **Reference** - [configuration](https://alixanneraud.github.io/nanobom/reference/configuration.html),
-  [upload API](https://alixanneraud.github.io/nanobom/reference/upload-api.html),
-  [read API](https://alixanneraud.github.io/nanobom/reference/read-api.html),
-  [MCP endpoint](https://alixanneraud.github.io/nanobom/reference/mcp.html),
-  [webhook payloads and emails](https://alixanneraud.github.io/nanobom/reference/webhooks.html),
-  [roles and permissions](https://alixanneraud.github.io/nanobom/reference/accounts.html),
-  [metrics](https://alixanneraud.github.io/nanobom/reference/metrics.html).
-- **Explanation** - [concepts](https://alixanneraud.github.io/nanobom/explanation/concepts.html),
-  [how findings stay up to date](https://alixanneraud.github.io/nanobom/explanation/findings.html),
-  [prioritization](https://alixanneraud.github.io/nanobom/explanation/prioritization.html),
-  [dependency paths](https://alixanneraud.github.io/nanobom/explanation/dependency-paths.html),
-  [security model](https://alixanneraud.github.io/nanobom/explanation/security.html),
-  [architecture](https://alixanneraud.github.io/nanobom/explanation/architecture.html).
+- **Tutorials** - [your first scan](https://yanlords.github.io/nanobom/tutorials/first-scan.html),
+  [gate a repository's CI](https://yanlords.github.io/nanobom/tutorials/gate-ci.html).
+- **How-to guides** - [install](https://yanlords.github.io/nanobom/how-to/install.html),
+  [generate an SBOM](https://yanlords.github.io/nanobom/how-to/generate-sbom.html),
+  [enforce a license policy](https://yanlords.github.io/nanobom/how-to/license-policy.html),
+  [single sign-on](https://yanlords.github.io/nanobom/how-to/single-sign-on.html),
+  [reverse proxy and TLS](https://yanlords.github.io/nanobom/how-to/reverse-proxy.html),
+  [monitoring](https://yanlords.github.io/nanobom/how-to/monitoring.html),
+  [backups and upgrades](https://yanlords.github.io/nanobom/how-to/maintenance.html),
+  [troubleshooting](https://yanlords.github.io/nanobom/how-to/troubleshoot.html), …
+- **Reference** - [configuration](https://yanlords.github.io/nanobom/reference/configuration.html),
+  [upload API](https://yanlords.github.io/nanobom/reference/upload-api.html),
+  [read API](https://yanlords.github.io/nanobom/reference/read-api.html),
+  [MCP endpoint](https://yanlords.github.io/nanobom/reference/mcp.html),
+  [webhook payloads and emails](https://yanlords.github.io/nanobom/reference/webhooks.html),
+  [roles and permissions](https://yanlords.github.io/nanobom/reference/accounts.html),
+  [metrics](https://yanlords.github.io/nanobom/reference/metrics.html).
+- **Explanation** - [concepts](https://yanlords.github.io/nanobom/explanation/concepts.html),
+  [how findings stay up to date](https://yanlords.github.io/nanobom/explanation/findings.html),
+  [prioritization](https://yanlords.github.io/nanobom/explanation/prioritization.html),
+  [dependency paths](https://yanlords.github.io/nanobom/explanation/dependency-paths.html),
+  [security model](https://yanlords.github.io/nanobom/explanation/security.html),
+  [architecture](https://yanlords.github.io/nanobom/explanation/architecture.html).
 
 ## Is nanobom for you?
 
@@ -191,14 +189,14 @@ Choose a larger platform such as [Dependency-Track](https://dependencytrack.org)
 full license compliance (obligations, attribution, licenses detected from source) or policy
 engines with conditions beyond licenses and vulnerabilities, a broad plugin and integration
 ecosystem, or very large portfolios managed by a dedicated team. nanobom deliberately stays small; see the
-[issues](https://github.com/AlixANNERAUD/nanobom/issues) for what is planned next.
+[issues](https://github.com/YanLords/nanobom/issues) for what is planned next.
 
 ## Contributing
 
 Issues and pull requests are welcome. Development uses [mise](https://mise.jdx.dev) for the
 toolchain (`mise install`, then `mise run check` for what CI runs); pull request titles follow
 [Conventional Commits](https://www.conventionalcommits.org), from which releases and the
-changelog are made. See [develop and contribute](https://alixanneraud.github.io/nanobom/how-to/develop.html)
+changelog are made. See [develop and contribute](https://yanlords.github.io/nanobom/how-to/develop.html)
 and [RELEASING.md](RELEASING.md).
 
 ## License

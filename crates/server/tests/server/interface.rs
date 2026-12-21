@@ -3233,7 +3233,7 @@ async fn the_upload_token_is_shown_and_renewed_on_the_project_page() {
     assert!(html.contains("id=\"upload-token\""), "{html}");
     assert!(html.contains(&format!("value=\"{secret}\"")), "{html}");
     assert!(
-        html.contains("uses: AlixANNERAUD/nanobom-action@v1"),
+        html.contains("uses: YanLords/nanobom-action@v1"),
         "{html}"
     );
     assert!(html.contains("url: http://localhost:8080\n"), "{html}");

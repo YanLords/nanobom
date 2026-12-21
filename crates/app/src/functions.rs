@@ -413,7 +413,7 @@ fn project_upload_token(
     use nanobom_domain::notifications::link;
     let base = public_url.as_str().trim_end_matches('/');
     let github_actions = format!(
-        "- uses: AlixANNERAUD/nanobom-action@v1\n  with:\n    url: {base}\n    \
+        "- uses: YanLords/nanobom-action@v1\n  with:\n    url: {base}\n    \
          token: ${{{{ secrets.NANOBOM_TOKEN }}}}\n    organization: '{organization}'\n    \
          project: '{project}'\n"
     );

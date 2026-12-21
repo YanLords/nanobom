@@ -69,5 +69,5 @@ It has four parts, one per need:
   signals come first, what protects what, how the code is laid out.
 
 nanobom is free software under the
-[Apache-2.0 license](https://github.com/AlixANNERAUD/nanobom/blob/main/LICENSE); the source,
-issues and releases are on [GitHub](https://github.com/AlixANNERAUD/nanobom).
+[Apache-2.0 license](https://github.com/YanLords/nanobom/blob/main/LICENSE); the source,
+issues and releases are on [GitHub](https://github.com/YanLords/nanobom).

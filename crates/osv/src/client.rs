@@ -142,7 +142,7 @@ impl OsvClient {
             .user_agent(concat!(
                 "nanobom/",
                 env!("CARGO_PKG_VERSION"),
-                " (+https://github.com/AlixANNERAUD/nanobom)"
+                " (+https://github.com/YanLords/nanobom)"
             ))
             .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(120))

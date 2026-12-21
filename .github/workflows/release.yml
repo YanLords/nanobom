@@ -17,7 +17,7 @@ on:
         required: true
     secrets:
       NANOBOM_IMAGE_TOKEN:
-        description: Upload token of the nanobom-image project on the instance that tracks the published image
+        description: Upload token of the nanobom-image project on your nanobom instance (optional)
         required: false
       DOCKERHUB_TOKEN:
         description: Docker Hub access token (read, write, delete) of the DOCKERHUB_USERNAME variable's account
@@ -217,15 +217,12 @@ jobs:
           # The README links to the guide and to files of the repository by relative paths.
           enable-url-completion: true
 
-  # nanobom tracks its own image: Syft lists the Debian packages of the distroless base, which
-  # the source SBOM uploaded by sbom.yml cannot show. Each release line (0.1, 0.2) is a version of
-  # the project, so an old line still in use keeps its findings. A new line becomes the latest; a
-  # patch of an older line leaves the flag where it is; a pre-release never takes it. A failed
-  # upload does not hold the release back.
+  # Image SBOM upload is disabled in this fork. To enable it, set the NANOBOM_IMAGE_TOKEN
+  # secret and uncomment the step below, pointing to your own nanobom instance.
   image-sbom:
     name: Upload the image's SBOM
     needs: image
-    if: github.repository_owner == 'AlixANNERAUD'
+    if: false
     runs-on: ubuntu-24.04
     steps:
       - name: Name the image and its release line
@@ -234,16 +231,16 @@ jobs:
           line="${TAG#v}"
           echo "LINE=${line%%.*}.$(cut -d. -f2 <<< "$line")" >> "$GITHUB_ENV"
           if [[ "$TAG" == *-* ]]; then echo "LATEST=false" >> "$GITHUB_ENV"; fi
-      - uses: AlixANNERAUD/nanobom-action@v1
-        with:
-          url: https://vulnerabilites.anneraud.fr
-          token: ${{ secrets.NANOBOM_IMAGE_TOKEN }}
-          organization: alix_anneraud
-          project: nanobom-image
-          scan-image: ${{ env.IMAGE }}
-          image-tag: ${{ env.TAG }}
-          version: ${{ env.LINE }}
-          latest: ${{ env.LATEST }}
+      # - uses: YanLords/nanobom-action@v1
+      #   with:
+      #     url: https://your-nanobom-instance.example.com
+      #     token: ${{ secrets.NANOBOM_IMAGE_TOKEN }}
+      #     organization: your-org
+      #     project: nanobom-image
+      #     scan-image: ${{ env.IMAGE }}
+      #     image-tag: ${{ env.TAG }}
+      #     version: ${{ env.LINE }}
+      #     latest: ${{ env.LATEST }}
 
   release:
     name: GitHub release

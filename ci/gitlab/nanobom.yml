@@ -3,14 +3,14 @@
 # components or forbidden licenses. Include it from a release tag:
 #
 #   include:
-#     - remote: https://raw.githubusercontent.com/AlixANNERAUD/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
+#     - remote: https://raw.githubusercontent.com/YanLords/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
 #       inputs:
 #         organization: acme
 #         fail-on: high
 #
 # The upload token comes from the NANOBOM_TOKEN CI/CD variable (masked), never from an input:
 # inputs are visible in the pipeline configuration. The guide documents every input:
-# https://alixanneraud.github.io/nanobom/reference/gitlab-template.html
+# https://yanlords.github.io/nanobom/reference/gitlab-template.html
 spec:
   inputs:
     url:

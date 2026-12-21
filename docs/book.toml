@@ -11,7 +11,7 @@ build-dir = "book"
 create-missing = false
 
 [output.html]
-# Published at https://alixanneraud.github.io/nanobom/ by .github/workflows/docs.yml.
+# Published at https://yanlords.github.io/nanobom/ by .github/workflows/docs.yml.
 site-url = "/nanobom/"
-git-repository-url = "https://github.com/AlixANNERAUD/nanobom"
-edit-url-template = "https://github.com/AlixANNERAUD/nanobom/edit/main/docs/{path}"
+git-repository-url = "https://github.com/YanLords/nanobom"
+edit-url-template = "https://github.com/YanLords/nanobom/edit/main/docs/{path}"

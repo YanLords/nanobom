@@ -3,7 +3,7 @@
 Releases are automated with [release-plz](https://release-plz.dev) through a release pull
 request. nanobom is not published to crates.io: a release is a `vX.Y.Z` git tag, a GitHub
 release with the changelog and the Linux archives (x86_64 and aarch64), and container images on
-`ghcr.io/alixanneraud/nanobom`.
+`ghcr.io/yanlords/nanobom`.
 
 ## Flow
 

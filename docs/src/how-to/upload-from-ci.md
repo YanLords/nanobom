@@ -51,7 +51,7 @@ To replace one of those, create a new one, update the secret, then revoke the ol
 
 ## GitHub Actions
 
-[nanobom-action](https://github.com/AlixANNERAUD/nanobom-action) uploads an SBOM, writes the
+[nanobom-action](https://github.com/YanLords/nanobom-action) uploads an SBOM, writes the
 evaluation to the job summary, annotates the job with the findings that fail the gate, and sets
 outputs for later steps. Without an `sbom` input it generates one with Syft from the checkout.
 
@@ -70,7 +70,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: AlixANNERAUD/nanobom-action@v1
+      - uses: YanLords/nanobom-action@v1
         with:
           url: ${{ vars.NANOBOM_URL }}
           token: ${{ secrets.NANOBOM_TOKEN }}
@@ -93,14 +93,14 @@ The project defaults to the repository's name. Useful inputs:
 
 Outputs include `http-status`, `project-url`, `evaluation-status`, the open findings per severity
 (`critical`, `high`, `medium`, `low`) and `known-exploited`. The
-[action's README](https://github.com/AlixANNERAUD/nanobom-action#readme) lists them all.
+[action's README](https://github.com/YanLords/nanobom-action#readme) lists them all.
 
 An SBOM from your own generator, for a Rust project:
 
 ```yaml
       - run: cargo install cargo-cyclonedx --locked
       - run: cargo cyclonedx --format json --override-filename sbom
-      - uses: AlixANNERAUD/nanobom-action@v1
+      - uses: YanLords/nanobom-action@v1
         with:
           url: ${{ vars.NANOBOM_URL }}
           token: ${{ secrets.NANOBOM_TOKEN }}
@@ -109,7 +109,7 @@ An SBOM from your own generator, for a Rust project:
           fail-on: exploited
 ```
 
-[`examples/github-actions.yml`](https://github.com/AlixANNERAUD/nanobom/blob/main/examples/github-actions.yml)
+[`examples/github-actions.yml`](https://github.com/YanLords/nanobom/blob/main/examples/github-actions.yml)
 is that workflow in full. Without the action, upload with `curl` as in
 [Any CI, with curl](#any-ci-with-curl).
 
@@ -122,13 +122,13 @@ the evaluation to the job log, and fails the job on your threshold. Include it i
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/AlixANNERAUD/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
+  - remote: https://raw.githubusercontent.com/YanLords/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
     inputs:
       organization: acme
       fail-on: high
 ```
 
-Replace `vX.Y.Z` with a [release](https://github.com/AlixANNERAUD/nanobom/releases), v0.1.0 or
+Replace `vX.Y.Z` with a [release](https://github.com/YanLords/nanobom/releases), v0.1.0 or
 later (older releases do not contain the template). `main` works too, but changes under you. Define `NANOBOM_URL` and `NANOBOM_TOKEN` (masked) under
 **Settings → CI/CD → Variables**. The project defaults to the GitLab project's name, the scanned
 directory to the checkout. Every input is in the [reference](../reference/gitlab-template.md#inputs).
@@ -147,7 +147,7 @@ job's credentials):
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/AlixANNERAUD/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
+  - remote: https://raw.githubusercontent.com/YanLords/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
     inputs:
       organization: acme
       scan-image: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
@@ -165,7 +165,7 @@ writes it:
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/AlixANNERAUD/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
+  - remote: https://raw.githubusercontent.com/YanLords/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
     inputs:
       organization: acme
       sbom: sbom.json
@@ -186,7 +186,7 @@ the `image` input ([requirements](../reference/gitlab-template.md#the-job)).
 
 The template is not in the GitLab CI/CD Catalog: `include: component` does not work, and the
 remote include is fetched from GitHub when the pipeline is created.
-[`examples/gitlab-ci.yml`](https://github.com/AlixANNERAUD/nanobom/blob/main/examples/gitlab-ci.yml)
+[`examples/gitlab-ci.yml`](https://github.com/YanLords/nanobom/blob/main/examples/gitlab-ci.yml)
 is a complete pipeline. Without the template, upload with `curl` as below.
 
 ## Any CI, with curl
