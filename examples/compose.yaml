@@ -6,7 +6,7 @@
 # Every setting is an environment variable; `/app/nanobom serve --help` lists them.
 services:
   nanobom:
-    image: ghcr.io/alixanneraud/nanobom:latest
+    image: ghcr.io/yanlords/nanobom:latest
     restart: unless-stopped
     ports:
       - "8080:8080"

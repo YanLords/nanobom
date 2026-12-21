@@ -57,7 +57,7 @@ FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57
 
 LABEL org.opencontainers.image.title="nanobom" \
       org.opencontainers.image.description="A lightweight, self-hosted SBOM vulnerability tracker." \
-      org.opencontainers.image.source="https://github.com/AlixANNERAUD/nanobom" \
+      org.opencontainers.image.source="https://github.com/YanLords/nanobom" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 COPY --from=builder /out/nanobom /app/nanobom

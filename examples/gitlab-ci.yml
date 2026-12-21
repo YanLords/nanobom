@@ -1,5 +1,5 @@
 # Uploads the SBOM of the container image built for each tag to nanobom from GitLab CI, with the
-# nanobom template: https://alixanneraud.github.io/nanobom/reference/gitlab-template.html
+# nanobom template: https://yanlords.github.io/nanobom/reference/gitlab-template.html
 # CI/CD variables: NANOBOM_URL, and NANOBOM_TOKEN (masked) holding an upload token.
 #
 # Replace vX.Y.Z with a nanobom release. fail-on: high makes the job fail when the image has
@@ -7,7 +7,7 @@
 # (known exploited only) or license (a forbidden license), or several separated by commas.
 # Remove it to only record the SBOM.
 include:
-  - remote: https://raw.githubusercontent.com/AlixANNERAUD/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
+  - remote: https://raw.githubusercontent.com/YanLords/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
     inputs:
       organization: acme
       scan-image: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG

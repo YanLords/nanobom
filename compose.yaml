@@ -11,7 +11,7 @@
 # see examples/compose.yaml.
 services:
   nanobom:
-    image: ${NANOBOM_IMAGE:-ghcr.io/alixanneraud/nanobom:latest}
+    image: ${NANOBOM_IMAGE:-ghcr.io/yanlords/nanobom:latest}
     build: .
     restart: unless-stopped
     ports:

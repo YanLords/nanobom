@@ -26,7 +26,7 @@ services:
       retries: 10
 
   nanobom:
-    image: ${NANOBOM_IMAGE:-ghcr.io/alixanneraud/nanobom:latest}
+    image: ${NANOBOM_IMAGE:-ghcr.io/yanlords/nanobom:latest}
     build: ..
     restart: unless-stopped
     # nanobom migrates the database at startup, so it waits until PostgreSQL accepts connections.

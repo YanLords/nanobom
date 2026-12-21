@@ -13,7 +13,7 @@ permissions:
 jobs:
   release:
     name: Tag and draft the release
-    if: github.repository_owner == 'AlixANNERAUD'
+    if: github.repository_owner == 'YanLords'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -61,7 +61,7 @@ jobs:
 
   release-pr:
     name: Update the release PR
-    if: github.repository_owner == 'AlixANNERAUD'
+    if: github.repository_owner == 'YanLords'
     runs-on: ubuntu-24.04
     permissions:
       contents: write

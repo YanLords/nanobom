@@ -1,6 +1,6 @@
 # GitLab CI template
 
-[`ci/gitlab/nanobom.yml`](https://github.com/AlixANNERAUD/nanobom/blob/main/ci/gitlab/nanobom.yml)
+[`ci/gitlab/nanobom.yml`](https://github.com/YanLords/nanobom/blob/main/ci/gitlab/nanobom.yml)
 adds one job to a GitLab pipeline: it generates an SBOM with Syft unless one is given, uploads
 it with the [upload API](upload-api.md), writes the project's evaluation to the job log and
 fails the job when it crosses a threshold. It is included from this repository, not from the
@@ -8,7 +8,7 @@ GitLab CI/CD Catalog:
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/AlixANNERAUD/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
+  - remote: https://raw.githubusercontent.com/YanLords/nanobom/vX.Y.Z/ci/gitlab/nanobom.yml
     inputs:
       organization: acme
 ```
@@ -116,6 +116,6 @@ with `needs` or `dependencies` to the job it reads. Values are checked before th
 
 The job also fails before uploading on an empty `url`, `organization` or `project`, a missing
 `NANOBOM_TOKEN`, an invalid `wait` or `latest`, a missing SBOM file, or when Syft cannot
-generate the SBOM. Like [nanobom-action](https://github.com/AlixANNERAUD/nanobom-action),
+generate the SBOM. Like [nanobom-action](https://github.com/YanLords/nanobom-action),
 `curl` sends the upload again up to twice after a `503` or a connection error, which uploads the
 SBOM again.

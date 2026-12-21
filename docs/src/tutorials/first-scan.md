@@ -11,7 +11,7 @@ You need Docker with Compose, git, and curl. Port 8080 must be free.
 Clone the repository, which contains a ready `compose.yaml`, and start it:
 
 ```sh
-git clone https://github.com/AlixANNERAUD/nanobom.git
+git clone https://github.com/YanLords/nanobom.git
 cd nanobom
 docker compose up -d --wait
 ```

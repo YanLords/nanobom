@@ -96,7 +96,7 @@ With Docker Compose, next to a Traefik instance whose `websecure` entry point te
 ```yaml
 services:
   nanobom:
-    image: ghcr.io/alixanneraud/nanobom:latest
+    image: ghcr.io/yanlords/nanobom:latest
     restart: unless-stopped
     volumes:
       - nanobom-data:/data
