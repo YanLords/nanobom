@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.3" serialNumber="urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79" version="1">
+  <metadata>
+    <timestamp>2026-11-08T00:00:00Z</timestamp>
+    <component type="application" bom-ref="pkg:cargo/fixture@0.1.0">
+      <name>fixture</name>
+      <version>0.1.0</version>
+    </component>
+  </metadata>
+  <components>
+    <component type="library" bom-ref="pkg:cargo/smallvec@1.6.0">
+      <name>smallvec</name>
+      <version>1.6.0</version>
+      <purl>pkg:cargo/smallvec@1.6.0</purl>
+    </component>
+    <component type="library" bom-ref="pkg:cargo/itoa@1.0.0">
+      <name>itoa</name>
+      <version>1.0.0</version>
+      <purl>pkg:cargo/itoa@1.0.0</purl>
+    </component>
+  </components>
+  <dependencies>
+    <dependency ref="pkg:cargo/fixture@0.1.0">
+      <dependency ref="pkg:cargo/smallvec@1.6.0"/>
+      <dependency ref="pkg:cargo/itoa@1.0.0"/>
+    </dependency>
+  </dependencies>
+</bom>

@@ -28,7 +28,7 @@ the job runs.
 | `url` | `$NANOBOM_URL` | Address of the nanobom instance, such as `https://nanobom.example.org` |
 | `organization` | | Slug of the organization |
 | `project` | `$CI_PROJECT_NAME` | Slug of the project; created by the first upload when the token covers the organization |
-| `sbom` | | Path of an existing CycloneDX or SPDX JSON SBOM; empty, Syft generates one |
+| `sbom` | | Path of an existing CycloneDX JSON or XML, or SPDX JSON SBOM; empty, Syft generates one |
 | `scan-path` | `.` | Directory Syft scans when `sbom` is empty |
 | `scan-image` | | Container image Syft scans instead of `scan-path` when `sbom` is empty |
 | `fail-on` | | `critical`, `high`, `medium`, `low`, `exploited` or `license`, or several separated by commas (`high,license`): the upload's [`fail_on`](upload-api.md#fail_on-thresholds). Implies `wait` |

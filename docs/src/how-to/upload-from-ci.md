@@ -83,7 +83,7 @@ The project defaults to the repository's name. Useful inputs:
 | Input | Default | |
 | --- | --- | --- |
 | `project` | repository name | Project slug |
-| `sbom` | | An existing CycloneDX or SPDX JSON file; without it, Syft generates one |
+| `sbom` | | An existing CycloneDX JSON or XML, or SPDX JSON file; without it, Syft generates one |
 | `scan-path` | `.` | Directory Syft scans |
 | `scan-image` | | Container image Syft scans instead |
 | `fail-on` | | `critical`, `high`, `medium`, `low`, `exploited` or `license`, or several separated by commas (`high,license`); see [Fail CI](fail-ci.md) |

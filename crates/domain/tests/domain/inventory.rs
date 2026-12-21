@@ -42,6 +42,95 @@ fn parses_cargo_cyclonedx() {
 }
 
 #[test]
+fn parses_cyclonedx_xml_1_3() {
+    let sbom = inventory::parse(&sbom_document("cyclonedx-xml-1.3.xml")).unwrap();
+    assert_eq!(sbom.specification_version, "1.3");
+    assert_eq!(
+        purls(&sbom),
+        ["pkg:cargo/itoa@1.0.0", "pkg:cargo/smallvec@1.6.0"]
+    );
+    assert_eq!(sbom.skipped_count, 0);
+}
+
+#[test]
+fn parses_cyclonedx_xml_1_4() {
+    let sbom = inventory::parse(&sbom_document("cyclonedx-xml-1.4.xml")).unwrap();
+    assert_eq!(sbom.specification_version, "1.4");
+    assert_eq!(
+        purls(&sbom),
+        ["pkg:cargo/itoa@1.0.0", "pkg:cargo/smallvec@1.6.0"]
+    );
+}
+
+#[test]
+fn parses_cyclonedx_xml_1_5() {
+    let sbom = inventory::parse(&sbom_document("cyclonedx-xml-1.5.xml")).unwrap();
+    assert_eq!(sbom.specification_version, "1.5");
+    assert_eq!(
+        purls(&sbom),
+        ["pkg:cargo/itoa@1.0.0", "pkg:cargo/smallvec@1.6.0"]
+    );
+}
+
+#[test]
+fn parses_cyclonedx_xml_1_6() {
+    let sbom = inventory::parse(&sbom_document("cyclonedx-xml-1.6.xml")).unwrap();
+    assert_eq!(sbom.specification_version, "1.6");
+    assert_eq!(
+        purls(&sbom),
+        ["pkg:cargo/itoa@1.0.0", "pkg:cargo/smallvec@1.6.0"]
+    );
+    assert_eq!(
+        sbom.serial_number.as_deref(),
+        Some("urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79")
+    );
+}
+
+#[test]
+fn cyclonedx_xml_with_declaration_and_comment() {
+    let document = br#"<?xml version="1.0" encoding="UTF-8"?>
+        <!-- A comment before the root element -->
+        <bom xmlns="http://cyclonedx.org/schema/bom/1.6" version="1">
+          <components>
+            <component type="library" bom-ref="pkg:cargo/itoa@1.0.0">
+              <name>itoa</name>
+              <version>1.0.0</version>
+              <purl>pkg:cargo/itoa@1.0.0</purl>
+            </component>
+          </components>
+        </bom>"#;
+    let sbom = inventory::parse(document).unwrap();
+    assert_eq!(sbom.specification_version, "1.6");
+    assert_eq!(purls(&sbom), ["pkg:cargo/itoa@1.0.0"]);
+}
+
+#[test]
+fn cyclonedx_xml_unsupported_version() {
+    let document = br#"<?xml version="1.0"?>
+        <bom xmlns="http://cyclonedx.org/schema/bom/2.0" version="1"/>"#;
+    assert_eq!(
+        problem(document),
+        Problem::UnsupportedSpecificationVersion {
+            version: "2.0".to_owned()
+        }
+    );
+}
+
+#[test]
+fn cyclonedx_xml_bom_without_namespace_is_rejected() {
+    let document = br#"<?xml version="1.0"?><bom version="1"/>"#;
+    assert_eq!(problem(document), Problem::SbomXml);
+}
+
+#[test]
+fn spdx_rdf_xml_is_still_rejected() {
+    let document = br#"<?xml version="1.0"?>
+        <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+                 xmlns:spdx="http://spdx.org/rdf/terms#"><spdx:SpdxDocument/></rdf:RDF>"#;
+    assert_eq!(problem(document), Problem::SpdxRdf);
+}
+
+#[test]
 fn parses_cyclonedx_npm() {
     let sbom = inventory::parse(&sbom_document("cyclonedx-npm.json")).unwrap();
     assert_eq!(sbom.specification_version, "1.6");
@@ -459,7 +548,8 @@ fn unsupported_formats_are_named() {
     // JSON-LD with the SPDX 2 vocabulary is RDF too.
     let json_ld = br#"{"@context": {"spdx": "http://spdx.org/rdf/terms#"}, "@graph": []}"#;
     assert_eq!(problem(json_ld), Problem::SpdxRdf);
-    let xml = br#"<?xml version="1.0"?><bom xmlns="http://cyclonedx.org/schema/bom/1.5"/>"#;
+    // Non-CycloneDX XML is still rejected.
+    let xml = br#"<?xml version="1.0"?><project xmlns="http://example.org/ns"/>"#;
     assert_eq!(problem(xml), Problem::SbomXml);
     assert!(matches!(problem(b"not json"), Problem::SbomNotJson { .. }));
     // Broken JSON naming the SPDX vocabulary is not RDF.

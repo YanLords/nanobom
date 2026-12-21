@@ -154,22 +154,28 @@ pub struct DependencyEdge {
 
 /// Parses a CycloneDX or SPDX JSON document, telling them apart by their content
 /// (`bomFormat` or `spdxVersion`), never by a header. A document with both a
-/// `"bomFormat": "CycloneDX"` and an `spdxVersion` is read as CycloneDX.
+/// `"bomFormat": "CycloneDX"` and an `spdxVersion` is read as CycloneDX. CycloneDX XML documents
+/// are detected by their root element's namespace, which carries the specification version.
 ///
-/// Errors are [`Error::Invalid`] with a problem that tells CI what is wrong: not JSON (with a
-/// specific message for XML, SPDX tag-value and SPDX RDF), neither CycloneDX nor SPDX (with a
-/// specific message for SPDX 3, recognized by its JSON-LD `@context`), a specification version
-/// outside [`SUPPORTED_SPECIFICATION_VERSIONS`] or [`SUPPORTED_SPDX_VERSIONS`], or a document
-/// that does not follow it. Values of the document echoed in a message are cut to 200
-/// characters.
+/// Errors are [`Error::Invalid`] with a problem that tells CI what is wrong: not JSON and not
+/// CycloneDX XML (with a specific message for other XML, SPDX tag-value and SPDX RDF), neither
+/// CycloneDX nor SPDX (with a specific message for SPDX 3, recognized by its JSON-LD `@context`),
+/// a specification version outside [`SUPPORTED_SPECIFICATION_VERSIONS`] or
+/// [`SUPPORTED_SPDX_VERSIONS`], or a document that does not follow it. Values of the document
+/// echoed in a message are cut to 200 characters.
 ///
-/// CycloneDX documents are deserialized once, straight into the model of their specification
-/// version, to keep memory use low on large SBOMs; nested components are flattened. The
-/// dependency graph is read from `dependencies`, whose references are the `bom-ref` of
+/// CycloneDX documents, in JSON or XML, are deserialized once, straight into the model of their
+/// specification version, to keep memory use low on large SBOMs; nested components are flattened.
+/// The dependency graph is read from `dependencies`, whose references are the `bom-ref` of
 /// components; a reference to `metadata.component` is the project. A reference carried by
 /// components with different package URLs is ambiguous: no edge goes through it. See [`spdx`]
 /// for SPDX.
 pub fn parse(document: &[u8]) -> Result<ParsedSbom> {
+    // CycloneDX XML is detected before JSON: it starts with `<` and names the CycloneDX
+    // namespace, which carries the specification version.
+    if let Some(version) = cyclonedx_xml_version(document) {
+        return parse_cyclonedx_xml(document, version);
+    }
     let header: Header = match serde_json::from_slice(document) {
         Ok(header) => header,
         // Valid JSON, but not an object.
@@ -210,7 +216,8 @@ pub fn parse(document: &[u8]) -> Result<ParsedSbom> {
 }
 
 /// Why a document is not JSON, naming the formats CI most likely sent by mistake. Only XML and
-/// Turtle naming the SPDX vocabulary are SPDX RDF: broken JSON may name it too.
+/// Turtle naming the SPDX vocabulary are SPDX RDF: broken JSON may name it too. CycloneDX XML
+/// is accepted and never reaches this function.
 fn not_json(document: &[u8], error: &serde_json::Error) -> Problem {
     let tag_value = document
         .split(|byte| *byte == b'\n')
@@ -235,6 +242,71 @@ fn not_json(document: &[u8], error: &serde_json::Error) -> Problem {
             detail: capped(&error.to_string()),
         }
     }
+}
+
+/// The CycloneDX specification version of an XML document, read from the `xmlns` of its `bom`
+/// root element (`http://cyclonedx.org/schema/bom/1.6` gives `1.6`). Returns `None` when the
+/// document is not a CycloneDX XML BOM: SPDX RDF and other XML formats are rejected later.
+fn cyclonedx_xml_version(document: &[u8]) -> Option<String> {
+    let text = document
+        .strip_prefix(b"\xEF\xBB\xBF")
+        .unwrap_or(document)
+        .trim_ascii_start();
+    if !text.starts_with(b"<") {
+        return None;
+    }
+    // The root element is `bom` in the CycloneDX namespace. The namespace URI carries the
+    // version: `http://cyclonedx.org/schema/bom/1.6`. A document may start with an XML
+    // declaration or a comment before the root element.
+    let namespace = b"http://cyclonedx.org/schema/bom/";
+    let start = contains_at(text, namespace)?;
+    let rest = &text[start + namespace.len()..];
+    let end = rest
+        .iter()
+        .position(|byte| !byte.is_ascii_digit() && *byte != b'.')
+        .unwrap_or(rest.len());
+    let version = std::str::from_utf8(&rest[..end]).ok()?;
+    if version.is_empty() {
+        return None;
+    }
+    // Confirm the namespace is on a `bom` element, not just anywhere in the document.
+    let before = &text[..start];
+    let bom_open = before
+        .iter()
+        .rposition(|byte| *byte == b'<')
+        .map(|position| &before[position..])
+        .unwrap_or(before);
+    if !bom_open.starts_with(b"<bom") && !bom_open.starts_with(b"<bom ") {
+        return None;
+    }
+    Some(version.to_owned())
+}
+
+/// The position of the first occurrence of `needle` in `haystack`.
+fn contains_at(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    haystack
+        .windows(needle.len())
+        .position(|window| window == needle)
+}
+
+/// Parses a CycloneDX XML document, then collects its components like the JSON path does.
+fn parse_cyclonedx_xml(document: &[u8], specification_version: String) -> Result<ParsedSbom> {
+    if !SUPPORTED_SPECIFICATION_VERSIONS.contains(&specification_version.as_str()) {
+        return Err(Error::invalid(Problem::UnsupportedSpecificationVersion {
+            version: specification_version,
+        }));
+    }
+    let version = SpecVersion::from_str(&specification_version).map_err(|_| {
+        Error::invalid(Problem::UnsupportedSpecificationVersion {
+            version: specification_version.clone(),
+        })
+    })?;
+    let bom = Bom::parse_from_xml_with_version(document, version).map_err(|error| {
+        Error::invalid(Problem::InvalidCycloneDx {
+            detail: capped(&error.to_string()),
+        })
+    })?;
+    collect_cyclonedx(bom, specification_version)
 }
 
 /// Whether a document starts like Turtle: comments, then a prefix or base declaration
@@ -288,7 +360,12 @@ fn parse_cyclonedx(document: &[u8], specification_version: String) -> Result<Par
             detail: capped(&error.to_string()),
         })
     })?;
+    collect_cyclonedx(bom, specification_version)
+}
 
+/// Collects the components, dependency edges and VEX statements of a parsed CycloneDX BOM,
+/// whatever the serialization (JSON or XML) it was read from.
+fn collect_cyclonedx(bom: Bom, specification_version: String) -> Result<ParsedSbom> {
     let mut collector = Collector::default();
     let mut references = References::default();
     if let Some(components) = &bom.components {

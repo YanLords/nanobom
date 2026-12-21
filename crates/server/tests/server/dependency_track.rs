@@ -416,7 +416,8 @@ async fn projects_must_be_named_with_a_valid_slug() {
 async fn invalid_sboms_are_problems() {
     let Setup { server, token, .. } = setup(&[]).await;
 
-    let xml = br#"<?xml version="1.0"?><bom xmlns="http://cyclonedx.org/schema/bom/1.5"/>"#;
+    // Non-CycloneDX XML is still rejected.
+    let xml = br#"<?xml version="1.0"?><project xmlns="http://example.org/ns"/>"#;
     let form = gh_upload_sbom_form(xml, &[("projectName", "web"), ("autoCreate", "true")]);
     let response = server.send(post_form(Some(&token), form)).await;
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
@@ -429,7 +430,7 @@ async fn invalid_sboms_are_problems() {
     assert_eq!(problem["title"], "The uploaded BOM is invalid");
     assert_eq!(
         problem["detail"],
-        "XML SBOMs are not supported: generate the SBOM as CycloneDX JSON or SPDX JSON"
+        "this XML document is not a CycloneDX BOM: generate the SBOM as CycloneDX JSON or XML, or SPDX JSON"
     );
 
     let tag_value = b"SPDXVersion: SPDX-2.3\nDataLicense: CC0-1.0\n";

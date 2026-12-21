@@ -1,8 +1,8 @@
 # Generate an SBOM
 
-nanobom reads CycloneDX JSON (specification versions 1.3 to 1.7) and SPDX JSON (SPDX 2.2 and
-2.3), and matches each component by its package URL (`pkg:npm/lodash@4.17.20`). Whatever the
-generator, make sure it writes one of these formats in JSON and gives components a package URL
+nanobom reads CycloneDX JSON and XML (specification versions 1.3 to 1.7) and SPDX JSON (SPDX 2.2
+and 2.3), and matches each component by its package URL (`pkg:npm/lodash@4.17.20`). Whatever the
+generator, make sure it writes one of these formats and gives components a package URL
 with a version. How nanobom reads the document is described in the
 [upload API reference](../reference/upload-api.md#the-document).
 

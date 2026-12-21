@@ -8,9 +8,9 @@ is explained in [Dependency-Track compatibility](../explanation/dependency-track
 
 ## Before you start
 
-- **Generate the SBOM in JSON.** Many Dependency-Track setups upload `bom.xml`; nanobom reads
-  CycloneDX JSON and SPDX JSON only, so switch the generator's output format (see [Generate an
-  SBOM](generate-sbom.md)).
+- **Generate the SBOM in JSON or XML.** Many Dependency-Track setups upload `bom.xml`; nanobom
+  reads CycloneDX JSON and XML, and SPDX JSON. If your generator defaults to SPDX tag-value or
+  RDF, switch the output format (see [Generate an SBOM](generate-sbom.md)).
 - **Get an upload token** as in [Upload from CI](upload-from-ci.md#get-an-upload-token). A
   client that uploads to one project uses that project's upload token; `autoCreate` is accepted
   with it but never creates the project, which must exist. Use an organization token for clients
