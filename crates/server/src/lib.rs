@@ -61,6 +61,7 @@ pub mod report;
 pub mod runner;
 pub mod serve;
 pub mod state;
+pub mod triage_api;
 pub mod vex;
 
 use nanobom_domain::database;

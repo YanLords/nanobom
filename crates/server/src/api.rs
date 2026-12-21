@@ -196,7 +196,7 @@ pub(crate) async fn upload_token(
     let token = authenticated_token(state, headers).await?;
     match tokens::Scope::of(&token) {
         tokens::Scope::Upload => Ok(token),
-        tokens::Scope::Read => Err(ApiError::new(
+        tokens::Scope::Read | tokens::Scope::Triage => Err(ApiError::new(
             StatusCode::FORBIDDEN,
             "this token is read-only: uploads need a token with the upload scope",
         )),

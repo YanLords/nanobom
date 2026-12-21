@@ -27,7 +27,7 @@ use crate::{
     deliveries, dependency_track, http, mcp, metrics, operations, public_pages, read_api, report,
     runner::{self, NotificationSettings, RunRequest, Runner},
     state::AppState,
-    vex,
+    triage_api, vex,
 };
 
 /// The options of the web interface: where its assets are and how they are named.
@@ -98,6 +98,7 @@ pub fn router(state: AppState) -> Router {
     http::layers(
         Router::new()
             .merge(api::router(&state))
+            .merge(triage_api::router())
             .merge(dependency_track::router(&state))
             // Outside the session layer: only a token authenticates there.
             .merge(mcp::router(&state))

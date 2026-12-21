@@ -187,6 +187,7 @@ pub enum ProjectCommand {
 pub enum TokenScope {
     Upload,
     Read,
+    Triage,
 }
 
 impl From<TokenScope> for nanobom_domain::tokens::Scope {
@@ -194,6 +195,7 @@ impl From<TokenScope> for nanobom_domain::tokens::Scope {
         match scope {
             TokenScope::Upload => Self::Upload,
             TokenScope::Read => Self::Read,
+            TokenScope::Triage => Self::Triage,
         }
     }
 }

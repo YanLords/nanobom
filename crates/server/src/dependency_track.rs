@@ -229,7 +229,7 @@ async fn upload_token(
     let token = authenticate(state, headers).await?;
     match tokens::Scope::of(&token) {
         tokens::Scope::Upload => Ok(token),
-        tokens::Scope::Read => Err(Error::new(
+        tokens::Scope::Read | tokens::Scope::Triage => Err(Error::new(
             StatusCode::FORBIDDEN,
             "This nanobom token is read-only: uploads need a token with the upload scope.",
         )),

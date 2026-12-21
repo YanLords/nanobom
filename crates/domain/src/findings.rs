@@ -10,9 +10,10 @@
 //! - a run reports it: opened;
 //! - open or ignored, a run no longer reports it: fixed;
 //! - fixed, a run reports it again: reopened (open);
-//! - open, a member ignores it, or an upload token imports a VEX statement saying it does not
-//!   apply ([`crate::vex`]): ignored;
-//! - ignored, a member restores it or the first run after its expiry comes: open.
+//! - open, a member ignores it, an upload token imports a VEX statement saying it does not
+//!   apply ([`crate::vex`]), or a triage token ignores it ([`ignore_by_token`]): ignored;
+//! - ignored, a member restores it, a triage token restores it ([`restore_by_token`]), or the
+//!   first run after its expiry comes: open.
 //!
 //! An ignore always has a free-text reason, and may have a machine-readable [`Justification`]
 //! (the CycloneDX impact analysis vocabulary), which VEX exports carry.
@@ -1300,6 +1301,100 @@ pub async fn restore(
         None,
         None,
     )
+    .await?;
+    transaction.commit().await?;
+    Ok(())
+}
+
+/// Finds a finding and checks that a token reaches its project. The token's scope is checked
+/// by the caller with [`crate::tokens::require_triage_scope`]; here only the reach matters: the
+/// finding's project must belong to the token's organization and, for a project token, be that
+/// project. A finding out of reach is [`Error::NotFound`], like a missing one.
+async fn triaged_finding_for_token(
+    database: &impl ConnectionTrait,
+    token: &upload_tokens::Model,
+    finding_id: i64,
+) -> Result<findings::Model> {
+    let finding = findings::Entity::find_by_id(finding_id)
+        .one(database)
+        .await?
+        .ok_or(Error::NotFound)?;
+    let reader = Reader::from(token);
+    let project = projects::Entity::find_by_id(finding.project_id)
+        .one(database)
+        .await?
+        .filter(|project| reader.reaches_project(project.id))
+        .ok_or(Error::NotFound)?;
+    if project.organization_id != token.organization_id {
+        return Err(Error::NotFound);
+    }
+    Ok(finding)
+}
+
+/// Ignores an open finding on behalf of a token with the [`crate::tokens::Scope::Triage`]
+/// scope. The reason, justification and expiry rules are the same as [`ignore`]; the event
+/// records the token, like a VEX import does. A finding out of the token's reach is
+/// [`Error::NotFound`].
+pub async fn ignore_by_token(
+    database: &(impl ConnectionTrait + TransactionTrait),
+    token: &upload_tokens::Model,
+    finding_id: i64,
+    reason: &str,
+    justification: Option<Justification>,
+    expires_at: Option<DateTime<FixedOffset>>,
+) -> Result<()> {
+    crate::tokens::require_triage_scope(token)?;
+    let reason = ignore_reason(reason)?;
+    if expires_at.is_some_and(|expiry| expiry <= Utc::now()) {
+        return Err(Error::invalid(Problem::ExpiryNotInFuture));
+    }
+    let transaction = crate::database::begin_write(database).await?;
+    let finding = triaged_finding_for_token(&transaction, token, finding_id).await?;
+    if Status::parse(&finding.status) != Status::Open {
+        return Err(Error::conflict(Problem::OnlyOpenCanBeIgnored));
+    }
+    mark_ignored(
+        &transaction,
+        finding,
+        IgnoredBy::UploadToken(token.id),
+        reason,
+        justification,
+        expires_at,
+    )
+    .await?;
+    transaction.commit().await?;
+    Ok(())
+}
+
+/// Returns an ignored finding to open on behalf of a token with the
+/// [`crate::tokens::Scope::Triage`] scope. A finding out of the token's reach is
+/// [`Error::NotFound`].
+pub async fn restore_by_token(
+    database: &(impl ConnectionTrait + TransactionTrait),
+    token: &upload_tokens::Model,
+    finding_id: i64,
+) -> Result<()> {
+    crate::tokens::require_triage_scope(token)?;
+    let transaction = crate::database::begin_write(database).await?;
+    let finding = triaged_finding_for_token(&transaction, token, finding_id).await?;
+    if Status::parse(&finding.status) != Status::Ignored {
+        return Err(Error::conflict(Problem::OnlyIgnoredCanBeRestored));
+    }
+    let mut active: findings::ActiveModel = finding.into();
+    active.status = Set(Status::Open.as_str().to_owned());
+    active.update(&transaction).await?;
+    finding_events::ActiveModel {
+        finding_id: Set(finding_id),
+        created_at: Set(Utc::now().fixed_offset()),
+        kind: Set(EventKind::Restored.as_str().to_owned()),
+        actor_user_id: Set(None),
+        upload_token_id: Set(Some(token.id)),
+        reason: Set(None),
+        justification: Set(None),
+        run_id: Set(None),
+        ..Default::default()
+    }
+    .insert(&transaction)
     .await?;
     transaction.commit().await?;
     Ok(())

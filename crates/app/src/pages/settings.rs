@@ -182,7 +182,11 @@ fn Tokens(page: SettingsData) -> impl IntoView {
                                                         {token.project_slug.clone().unwrap_or_else(|| t!("settings.whole_organization").to_owned())}
                                                     </td>
                                                     <td class=TABLE_CELL>
-                                                        {if token.read_only { t!("settings.scope_read") } else { t!("settings.scope_upload") }}
+                                                        {match token.scope.as_str() {
+                                                            "read" => t!("settings.scope_read"),
+                                                            "triage" => t!("settings.scope_triage"),
+                                                            _ => t!("settings.scope_upload"),
+                                                        }}
                                                     </td>
                                                     <td class=format!("{TABLE_CELL} text-muted-foreground whitespace-nowrap")>
                                                         {token.last_used_at.map_or_else(|| t!("common.never").to_owned(), format_time)}
@@ -276,6 +280,7 @@ fn Tokens(page: SettingsData) -> impl IntoView {
                             <select id="token-scope" name="scope" class=SELECT>
                                 <option value="upload">{t!("settings.scope_upload")}</option>
                                 <option value="read">{t!("settings.scope_read")}</option>
+                                <option value="triage">{t!("settings.scope_triage")}</option>
                             </select>
                         </Field>
                         <Button>{t!("settings.create_token")}</Button>
