@@ -397,33 +397,100 @@ impl<S: VulnerabilitySource + 'static> Evaluator<S> {
             .query(&query_purls)
             .await
             .map_err(|error| format!("querying vulnerabilities failed: {error}"))?;
-        let references: HashMap<&str, Vec<VulnerabilityReference>> = query_purls
+        let references: HashMap<String, Vec<VulnerabilityReference>> = query_purls
             .iter()
-            .map(String::as_str)
+            .cloned()
             .zip(answers)
             .collect();
 
         let records = self.refresh_records(references.values().flatten()).await?;
         outcome.vulnerability_count = records.len();
 
-        for project in projects {
-            let project_versions: Vec<&project_versions::Model> = versions
-                .iter()
-                .filter(|version| version.project_id == project.id)
-                .collect();
-            let changes = update_project(
-                &self.database,
-                run_id,
-                &project,
-                &project_versions,
-                &targets,
-                &references,
-                &records,
-            )
-            .await
-            .map_err(database_error)?;
-            outcome.fixed_findings += changes.fixed;
-            outcome.new_findings.extend(changes.new_findings);
+        // PostgreSQL handles concurrent writers (MVCC); SQLite has a single writer, so its
+        // versions are updated sequentially. On PostgreSQL a few projects are updated at once,
+        // which hides the latency of each version's transaction.
+        let concurrent = self.database.get_database_backend() == sea_orm::DatabaseBackend::Postgres;
+        if concurrent {
+            let targets = std::sync::Arc::new(targets);
+            let references = std::sync::Arc::new(references);
+            let records = std::sync::Arc::new(records);
+            let versions = std::sync::Arc::new(versions);
+            let mut set: tokio::task::JoinSet<
+                std::result::Result<ProjectChanges, sea_orm::DbErr>,
+            > = tokio::task::JoinSet::new();
+            const MAX_CONCURRENT_PROJECTS: usize = 4;
+            let mut collect = |joined: std::result::Result<
+                std::result::Result<ProjectChanges, sea_orm::DbErr>,
+                tokio::task::JoinError,
+            >,
+                            outcome: &mut RunOutcome|
+             -> std::result::Result<(), String> {
+                match joined {
+                    Ok(Ok(changes)) => {
+                        outcome.fixed_findings += changes.fixed;
+                        outcome.new_findings.extend(changes.new_findings);
+                        Ok(())
+                    }
+                    Ok(Err(error)) => Err(database_error(error)),
+                    Err(error) => Err(format!("project update panicked: {error}")),
+                }
+            };
+            for project in projects {
+                while set.len() >= MAX_CONCURRENT_PROJECTS {
+                    if let Some(joined) = set.join_next().await {
+                        collect(joined, outcome)?;
+                    }
+                }
+                let database = self.database.clone();
+                let targets = std::sync::Arc::clone(&targets);
+                let references = std::sync::Arc::clone(&references);
+                let records = std::sync::Arc::clone(&records);
+                let versions = std::sync::Arc::clone(&versions);
+                set.spawn(async move {
+                    let project_versions: Vec<project_versions::Model> = versions
+                        .iter()
+                        .filter(|version| version.project_id == project.id)
+                        .cloned()
+                        .collect();
+                    let project_refs: Vec<&project_versions::Model> =
+                        project_versions.iter().collect();
+                    let target_refs: Vec<&Target> = targets.iter().collect();
+                    update_project(
+                        &database,
+                        run_id,
+                        &project,
+                        &project_refs,
+                        &target_refs,
+                        &references,
+                        &records,
+                    )
+                    .await
+                });
+            }
+            while let Some(joined) = set.join_next().await {
+                collect(joined, outcome)?;
+            }
+        } else {
+            let target_refs: Vec<&Target> = targets.iter().collect();
+            for project in projects {
+                let project_versions: Vec<&project_versions::Model> = versions
+                    .iter()
+                    .filter(|version| version.project_id == project.id)
+                    .collect();
+                let changes = update_project(
+                    &self.database,
+                    run_id,
+                    &project,
+                    &project_versions,
+                    &target_refs,
+                    &references,
+                    &records,
+                )
+                .await
+                .map_err(database_error)?;
+                outcome.fixed_findings += changes.fixed;
+                outcome.new_findings.extend(changes.new_findings);
+            }
         }
         Ok(())
     }
@@ -744,8 +811,8 @@ async fn update_project(
     run_id: i64,
     project: &projects::Model,
     versions: &[&project_versions::Model],
-    targets: &[Target],
-    references: &HashMap<&str, Vec<VulnerabilityReference>>,
+    targets: &[&Target],
+    references: &HashMap<String, Vec<VulnerabilityReference>>,
     records: &HashMap<String, Vulnerability>,
 ) -> std::result::Result<ProjectChanges, sea_orm::DbErr> {
     let mut changes = ProjectChanges {
@@ -763,6 +830,7 @@ async fn update_project(
     for version in versions {
         let version_targets: Vec<&Target> = targets
             .iter()
+            .copied()
             .filter(|target| target.version_id == version.id)
             .collect();
         let version_changes = update_version(
@@ -792,7 +860,7 @@ async fn update_version(
     project: &projects::Model,
     version: &project_versions::Model,
     targets: &[&Target],
-    references: &HashMap<&str, Vec<VulnerabilityReference>>,
+    references: &HashMap<String, Vec<VulnerabilityReference>>,
     records: &HashMap<String, Vulnerability>,
 ) -> std::result::Result<ProjectChanges, sea_orm::DbErr> {
     let version_id = version.id;
