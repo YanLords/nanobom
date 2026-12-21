@@ -3238,6 +3238,7 @@ dependencies = [
  "getrandom 0.4.3",
  "hmac 0.13.0",
  "lettre",
+ "metrics",
  "nanobom-domain",
  "nanobom-entity",
  "nanobom-migration",

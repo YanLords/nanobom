@@ -28,6 +28,11 @@ pub fn handle() -> &'static PrometheusHandle {
                 &[1.0, 5.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1800.0],
             )
             .expect("buckets are not empty")
+            .set_buckets_for_metric(
+                Matcher::Full("nanobom_run_stage_duration_seconds".to_owned()),
+                &[0.01, 0.05, 0.1, 0.5, 1.0, 5.0, 15.0, 30.0, 60.0, 120.0],
+            )
+            .expect("buckets are not empty")
             .install_recorder()
             .expect("no other metrics recorder is installed");
         describe();
@@ -70,6 +75,11 @@ fn describe() {
         "nanobom_run_duration_seconds",
         metrics::Unit::Seconds,
         "Duration of runs"
+    );
+    describe_histogram!(
+        "nanobom_run_stage_duration_seconds",
+        metrics::Unit::Seconds,
+        "Duration of each stage of a run, by stage: query, fetch, store, write, exploitation"
     );
     describe_counter!("nanobom_runs_total", "Runs, by status");
     describe_counter!("nanobom_run_failures_total", "Runs that could not complete");
@@ -125,6 +135,15 @@ pub fn record_deliveries(outcomes: &[(deliveries::Channel, deliveries::Outcome)]
 pub fn record_exploitation_refresh_failure() {
     handle();
     counter!("nanobom_exploitation_refresh_failures_total").increment(1);
+}
+
+/// Records the duration of one stage of a run. Stages are `query` (OSV batch queries), `fetch`
+/// (vulnerability details), `store` (caching records), `write` (updating findings) and
+/// `exploitation` (refreshing KEV and EPSS data).
+pub fn record_stage(stage: &'static str, duration: Duration) {
+    handle();
+    histogram!("nanobom_run_stage_duration_seconds", "stage" => stage)
+        .record(duration.as_secs_f64());
 }
 
 /// Updates the gauge of open findings with a known exploited CVE.
