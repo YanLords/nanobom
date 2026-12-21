@@ -551,6 +551,7 @@
     "token_project": "Project",
     "scope_upload": "Upload and read",
     "scope_read": "Read only",
+    "scope_triage": "Read and triage",
     "project_token": "Project token",
     "project_token_manage": "On the project",
     "last_used": "Last used",

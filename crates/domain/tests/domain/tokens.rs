@@ -79,6 +79,22 @@ async fn tokens_are_created_with_a_scope() {
     assert!(scopes.contains(&Scope::Upload) && scopes.contains(&Scope::Read));
 }
 
+#[tokio::test]
+async fn triage_scope_is_created_and_stored() {
+    let database = testing::database().await;
+    let owner = owner(&database).await;
+    let acme = organizations::create(&database, &owner, "acme", "Acme")
+        .await
+        .unwrap();
+    let triage = tokens::create_from_command_line(&database, "acme", None, "Agent", Scope::Triage)
+        .await
+        .unwrap();
+    assert_eq!(triage.token.scope, Scope::Triage);
+    let stored = authenticated(&database, &triage.secret).await;
+    assert_eq!(stored.scope, "triage");
+    assert_eq!(Scope::of(&stored), Scope::Triage);
+}
+
 /// Authenticating is a read: `last_used_at` is written only when it is a minute old, so a
 /// script polling the read API does not contend for the writer lock on every request.
 #[tokio::test]

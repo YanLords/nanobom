@@ -4,6 +4,8 @@
 //!   token may also create projects on their first upload. They can read too.
 //! - [`Scope::Read`] tokens only read, through the read API: scripts and dashboards get a
 //!   token that cannot change anything.
+//! - [`Scope::Triage`] tokens read and triage findings (ignore, restore) through the triage API
+//!   and MCP tools, without uploading: an agent proposes, a human validates.
 //!
 //! Whatever the scope, a token reads like a viewer of what it reaches
 //! ([`crate::access::Reader`]). The table keeps its historical name, `upload_tokens`.
@@ -58,16 +60,19 @@ pub enum Scope {
     Upload,
     /// Reads only.
     Read,
+    /// Reads and triages findings (ignore, restore), without uploading.
+    Triage,
 }
 
 impl Scope {
     /// Every scope, the default first.
-    pub const ALL: [Scope; 2] = [Scope::Upload, Scope::Read];
+    pub const ALL: [Scope; 3] = [Scope::Upload, Scope::Read, Scope::Triage];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Scope::Upload => "upload",
             Scope::Read => "read",
+            Scope::Triage => "triage",
         }
     }
 
@@ -96,7 +101,16 @@ impl Scope {
 pub(crate) fn require_upload_scope(token: &upload_tokens::Model) -> Result<()> {
     match Scope::of(token) {
         Scope::Upload => Ok(()),
-        Scope::Read => Err(Error::Forbidden),
+        Scope::Read | Scope::Triage => Err(Error::Forbidden),
+    }
+}
+
+/// Refuses tokens that may not triage findings with [`Error::Forbidden`]. Called by the triage
+/// API and MCP tools before any change.
+pub(crate) fn require_triage_scope(token: &upload_tokens::Model) -> Result<()> {
+    match Scope::of(token) {
+        Scope::Triage => Ok(()),
+        Scope::Upload | Scope::Read => Err(Error::Forbidden),
     }
 }
 

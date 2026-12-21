@@ -172,15 +172,23 @@ async fn the_server_introduces_itself_and_its_tools() {
         BTreeSet::from([
             "affected_by",
             "get_finding",
+            "ignore_finding",
             "license_violations",
             "list_findings",
             "list_projects",
             "list_versions",
+            "restore_finding",
             "search_components",
         ])
     );
     for tool in tools {
-        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{tool}");
+        let name = tool["name"].as_str().unwrap();
+        let read_only = !matches!(name, "ignore_finding" | "restore_finding");
+        assert_eq!(
+            tool["annotations"]["readOnlyHint"],
+            json!(read_only),
+            "{tool}"
+        );
         assert_eq!(tool["inputSchema"]["type"], "object", "{tool}");
         assert!(!tool["description"].as_str().unwrap().is_empty(), "{tool}");
     }

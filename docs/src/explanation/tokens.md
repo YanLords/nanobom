@@ -14,10 +14,11 @@ A token is created with two answers:
   touches.
 - **Scope**: what the token may do within its reach.
 
-| Scope | Uploads SBOMs | Imports VEX documents | Creates projects | Reads (read API, VEX export, MCP) |
-| --- | :---: | :---: | :---: | :---: |
-| `upload` | ✓ | ✓ | organization tokens only | ✓ |
-| `read` | | | | ✓ |
+| Scope | Uploads SBOMs | Imports VEX | Triages findings | Creates projects | Reads (read API, VEX export, MCP) |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| `upload` | ✓ | ✓ | | organization tokens only | ✓ |
+| `read` | | | | | ✓ |
+| `triage` | | | ✓ | | ✓ |
 
 Whatever its scope, a token reads like a **viewer** of what it reaches: the same checks as the
 interface decide, in the same place, so a token never sees more than a viewer of its
@@ -41,6 +42,16 @@ A dashboard, a spreadsheet export or an issue-tracker integration needs none of 
 a read token means a leak exposes the findings, which is serious, but cannot change them: the
 upload, VEX import and Dependency-Track routes refuse read tokens with `403`, and the check is
 made again in the domain layer, so a future route cannot forget it.
+
+## Why triage tokens exist
+
+An agent that reviews findings needs to ignore false positives and restore wrongly ignored
+ones, but must not upload SBOMs: a leaked upload token can hide vulnerabilities by replacing a
+project's components. A triage token can ignore and restore findings through the triage API and
+the MCP tools, and read everything its reach covers, but the upload, VEX import and
+Dependency-Track routes refuse it with `403`. The intended workflow is "the agent proposes, a
+human validates": the agent triages with a triage token, and a human reviews the finding
+history, which records the token as the actor.
 
 ## Every project comes with a token
 

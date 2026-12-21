@@ -551,6 +551,7 @@
     "token_project": "Projet",
     "scope_upload": "Envoi et lecture",
     "scope_read": "Lecture seule",
+    "scope_triage": "Lecture et triage",
     "project_token": "Jeton du projet",
     "project_token_manage": "Sur le projet",
     "last_used": "Dernière utilisation",

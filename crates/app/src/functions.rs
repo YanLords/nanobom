@@ -695,7 +695,7 @@ pub async fn load_settings(organization: String) -> Result<SettingsData, ServerF
                 name: token.name,
                 prefix: token.prefix,
                 project_slug: token.project_slug,
-                read_only: token.scope == tokens::Scope::Read,
+                scope: token.scope.as_str().to_owned(),
                 created_at: token.created_at,
                 last_used_at: token.last_used_at,
                 revoked: token.revoked_at.is_some(),

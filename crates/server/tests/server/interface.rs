@@ -3232,10 +3232,7 @@ async fn the_upload_token_is_shown_and_renewed_on_the_project_page() {
     let html = alice.page(page).await;
     assert!(html.contains("id=\"upload-token\""), "{html}");
     assert!(html.contains(&format!("value=\"{secret}\"")), "{html}");
-    assert!(
-        html.contains("uses: YanLords/nanobom-action@v1"),
-        "{html}"
-    );
+    assert!(html.contains("uses: YanLords/nanobom-action@v1"), "{html}");
     assert!(html.contains("url: http://localhost:8080\n"), "{html}");
     assert!(
         html.contains("token: ${{ secrets.NANOBOM_TOKEN }}"),
