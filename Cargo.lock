@@ -3236,6 +3236,7 @@ dependencies = [
  "cyclonedx-bom",
  "embedded-i18n",
  "getrandom 0.4.3",
+ "hmac 0.13.0",
  "lettre",
  "nanobom-domain",
  "nanobom-entity",
